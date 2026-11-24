@@ -45,4 +45,5 @@ lid, front panel, board, rail and strap; 4 self-tapping M3 for the screen.
 - USB feed-through: modelled as a D-type 24 mm hole with screws 19 x 24.
 - Screen holes 241 x 141 and the window position: check on the real board.
 - Rail parts are modelled as a 151 x 60 x 60 mm envelope.
-- Material: PETG, ABS or ASA.
+- Material: ASA or ABS, preferably UL94 V-0.  See docs/cabinet/safety.md.
+- Walls: side 3.5 mm, rear 4 mm, 3 mm around the mains inlet (IEC_PANEL_T).

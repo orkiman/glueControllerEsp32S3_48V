@@ -21,7 +21,8 @@ from cadquery import exporters
 
 # ------------------------------------------------------------------ box
 W, D = 270.0, 250.0
-T, FL, LID_T, PT = 3.0, 3.0, 3.0, 3.0      # wall, floor, top lid, front panel
+T, FL, LID_T, PT = 3.5, 3.0, 3.0, 3.0      # side wall, floor, top lid, front panel
+RT = 4.0                                    # rear wall: carries the sockets
 TILT = 15.0                                 # front panel leans back from vertical
 A = math.radians(TILT)
 PANEL_L = 183.0                             # front panel length along the slope
@@ -68,6 +69,7 @@ M16_Z, M16_X0, M16_PITCH = 42.0, 95.0, 27.0
 M16_LABELS = ["EYE", "ENC", "GUN 4", "GUN 3", "GUN 2", "GUN 1"]   # in +x order
 IEC_W, IEC_H = 34.4, 70.1    # Bulgin BZV01/Z0000/10, vertical, cut-out minimum; panel thickness VERIFY
 IEC_X, IEC_Z = 40.0, 52.0
+IEC_PANEL_T = 3.0            # wall is thinned to this around the inlet; VERIFY for the /10 version
 USB_X, USB_Z, USB_HOLE_D = 40.0, 117.0, 24.0   # Neutrik NAUSB-W, D type, screws 19 x 24
 
 BOSS = 10.0
@@ -130,7 +132,7 @@ def behind_panel():
 # ------------------------------------------------------------------ parts
 def make_body():
     outer = profile([(-50, 0), (D, 0), (D, H), (-50, H)], 0, W).intersect(behind_panel())
-    cavity = profile([(-60, FL), (D - T, FL), (D - T, H + 20), (-60, H + 20)], T, W - T)
+    cavity = profile([(-60, FL), (D - RT, FL), (D - RT, H + 20), (-60, H + 20)], T, W - T)
     body = outer.cut(cavity)
 
     # --- rear lid posts (full height) and front lid brackets (hanging from the side walls)
@@ -180,15 +182,17 @@ def make_body():
     # --- rear wall
     for i in range(6):
         x = M16_X0 + i * M16_PITCH
-        body = body.cut(ycyl(x, M16_Z, M16_HOLE_D, D - T - 1, D + 1))
+        body = body.cut(ycyl(x, M16_Z, M16_HOLE_D, D - RT - 1, D + 1))
         # key slot pointing down: pin 2 (180 deg / 3-pole) or pin 3 (240 deg) ends up at the top
-        body = body.cut(box(x - M16_KEY_W / 2, x + M16_KEY_W / 2, D - T - 1, D + 1,
+        body = body.cut(box(x - M16_KEY_W / 2, x + M16_KEY_W / 2, D - RT - 1, D + 1,
                             M16_Z - (M16_HOLE_D / 2 + M16_KEY_DEPTH), M16_Z))
-    body = body.cut(box(IEC_X - IEC_W / 2, IEC_X + IEC_W / 2, D - T - 1, D + 1,
+    body = body.cut(box(IEC_X - IEC_W / 2, IEC_X + IEC_W / 2, D - RT - 1, D + 1,
                         IEC_Z - IEC_H / 2, IEC_Z + IEC_H / 2))
-    body = body.cut(ycyl(USB_X, USB_Z, USB_HOLE_D, D - T - 1, D + 1))
+    body = body.cut(box(IEC_X - IEC_W / 2 - 4, IEC_X + IEC_W / 2 + 4, D - RT - 1, D - IEC_PANEL_T,
+                        IEC_Z - IEC_H / 2 - 4, IEC_Z + IEC_H / 2 + 4))
+    body = body.cut(ycyl(USB_X, USB_Z, USB_HOLE_D, D - RT - 1, D + 1))
     for sx, sz in ((-9.5, 12.0), (9.5, -12.0)):
-        body = body.cut(ycyl(USB_X + sx, USB_Z + sz, 3.2, D - T - 1, D + 1))
+        body = body.cut(ycyl(USB_X + sx, USB_Z + sz, 3.2, D - RT - 1, D + 1))
     labels = [(M16_X0 + i * M16_PITCH, M16_Z + 17, s, 5.5) for i, s in enumerate(M16_LABELS)]
     labels += [(USB_X, USB_Z + 20, "USB", 5.5)]
     for x, z, s, size in labels:
@@ -258,8 +262,8 @@ def dummies():
     out.append(box(RAIL_X0 + 2, RAIL_X0 + RAIL_LEN - 2, RAIL_Y - TERMINAL_LEN / 2, RAIL_Y + TERMINAL_LEN / 2,
                    z + 7.5, z + TERMINAL_H))                                                     # rail parts
     for i in range(6):                                                                          # M16 bodies
-        out.append(ycyl(M16_X0 + i * M16_PITCH, M16_Z, 20.0, D - T - 28, D - T))
-    out.append(box(IEC_X - IEC_W / 2, IEC_X + IEC_W / 2, D - T - 27.4, D - T,
+        out.append(ycyl(M16_X0 + i * M16_PITCH, M16_Z, 20.0, D - RT - 28, D - RT))
+    out.append(box(IEC_X - IEC_W / 2, IEC_X + IEC_W / 2, D - IEC_PANEL_T - 27.4, D - IEC_PANEL_T,
                    IEC_Z - IEC_H / 2, IEC_Z + IEC_H / 2))                                        # mains inlet
     # screen: glass + LCD, PCB, and a box for everything behind the PCB (conservative)
     out.append(pbox(W / 2 - GLASS_W / 2, W / 2 + GLASS_W / 2, SCR_V - GLASS_H / 2, SCR_V + GLASS_H / 2,

@@ -40,18 +40,27 @@ If the Lumberg sockets are out of stock: binder 09-0320-00-05 (gun),
 All M16 lines exist in front-mount and rear-mount versions.  Either works;
 the hole in the box is set to the one that arrives.
 
-## B. Generic, AliExpress or a local shop
+## B. Order 2 - screen and generic parts (Mouser order 1 placed 2026-11-24)
 
-| Item | Qty | Search words |
-| ---- | --- | ------------ |
-| M3 brass heat-set inserts, about 4-6 mm long (17 used) | 50 | "M3 heat set insert" - note the outer diameter and send it |
-| Self-tapping M3 screws, 8 mm, for the screen PCB | 4 | - |
-| M3 screws 6 / 8 / 10 mm, pan head | assortment | "M3 screw kit" |
-| Wire 0.75 mm2 red / black / blue, 0.25 mm2 for signals, ferrules | - | - |
-| USB cable A to the DevKit's connector (micro-B or C), 30 cm | 1 | - |
-| USB cable A to B, PC side | 1 | "printer cable" |
-| Stick-on rubber feet | 4 | - |
-| Mains cable C13 | 1 | - |
+| Item | Qty | Notes |
+| ---- | --- | ----- |
+| Elecrow CrowPanel Advanced 10.1 (ESP32-P4), without camera | 1 | Elecrow cart, DDP Economy Express |
+| M3 brass heat-set inserts, length 5-6 mm | 50 | 17 used.  Send the outer diameter so the pockets can be set |
+| M3 screws, stainless, hex socket, 6-16 mm assortment, with washers | 1 kit | Lid, front panel, board, rail, strap |
+| Thread-forming screws for plastic, M3 x 8 (or 2.9 x 8) | 4 | Screen PCB into the panel standoffs |
+| Mains wire H05V-K 0.75 mm2: brown, blue, green-yellow | 1 m each | Inlet to the two supplies |
+| Wire 0.75 mm2 red and black (or blue) | 2 m each | 24 V / 48 V |
+| Wire 0.5 mm2, two or three colours | 3 m each | Guns, eye, encoder (the M16 solder cups take max 0.5 mm2) |
+| Ferrules 0.5 / 0.75 mm2 assortment, and a crimper if you have none | 1 kit | |
+| Heat-shrink sleeve assortment | 1 kit | Solder cups, diode and resistor legs |
+| Cable ties and stick-on tie mounts | 1 pack | Keep mains wires apart from the rest |
+| USB cable, A male to the DevKit's connector (micro-B or C - check), 30 cm | 1 | Inside the box |
+| JST XH 2.54 4-pin cable, pre-crimped, 20-30 cm | 2 | Screen UART3-IN; may come with the screen |
+| USB A-B cable ("printer cable") | 1 | PC to the box, if you have none |
+| 10.1 inch screen protector film | 1 | Cut to size; replace when glue gets on it |
+| Rubber feet, stick-on | 4 | |
+| "230 V - unplug before opening" label | 1 | Rear panel |
+| Filament: ASA or ABS (better: a UL94 V-0 flame-retardant grade) | 2 kg | Box is about 0.9 kg |
 
 ## C. Later (touch-screen stage)
 
