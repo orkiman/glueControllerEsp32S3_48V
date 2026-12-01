@@ -191,3 +191,25 @@ fonts in LVGL; 5 V supply current of the panel.
 Decision 2026-11-19: operator stands; screen in a front panel leaning back
 15 degrees from vertical (a nearly flat lid collects dirt and is easily
 hit).  Box draft 2: 270 x 250 x 177 mm.
+
+## 11. Screen to controller link (2026-12-01)
+
+Read from the PCB file: DevKit pins not connected to anything on the
+controller board are GPIO0, 3, 19, 20, 35-37, 43/44 (UART0 = CP2102), 45,
+46, 47.  35-37 belong to the octal PSRAM; 0, 3, 45, 46 are strapping pins
+(45 at boot selects the flash voltage - never drive it).
+
+Chosen: a second UART (UART1) on GPIO47 = TX and GPIO20 = RX.  No strapping
+function on either; GPIO20 is the native-USB D+ of the DevKit, whose second
+USB port is not used.  GPIO47 is 3.3 V on an N16R8 module (it would be
+1.8 V on an "R8V" module - check the module marking).
+
+Wiring: three wires soldered under the board to DevKit socket J3 pins 17
+(GPIO47), 19 (GPIO20) and 21 (GND), 100-330 ohm series resistor in each
+signal line, twisted, routed away from the gun wires.  The screen's UART3-IN
+(XH2.54 4-pin: 5 V, GND, RX = IO33, TX = IO34 - order to check on the
+board) takes 5 V / 0 V from the DDR-30G-5 on the rail and TX/RX crossed to
+the controller.  Both logic levels are 3.3 V.  PC (UART0 over USB) and
+screen (UART1) can be connected at the same time; firmware needs UART1 added
+with the same NDJSON protocol.  A future PCB revision should bring these
+pins out to a connector.
