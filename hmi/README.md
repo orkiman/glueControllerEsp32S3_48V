@@ -1,0 +1,49 @@
+# Touch-screen HMI (Elecrow CrowPanel Advanced 10.1, ESP32-P4)
+
+Operator interface that runs on the touch screen in the cabinet's front
+panel and talks to the controller over USB (screen = USB host, controller =
+CDC device on the DevKit's native USB port; see
+`docs/project_status.md` section 7.1f).  Same NDJSON protocol as the PC GUI.
+
+Status: UI and protocol layer written and running in the PC simulator.
+The ESP32-P4 platform part (display EK79007 over MIPI-DSI, touch GT911,
+USB host CDC-ACM, LVGL port) is not written yet.  Nothing has run on the
+screen.
+
+## Layout
+
+```
+hmi/
+  main/app/hmi_state.h   everything the screen knows about the controller
+  main/app/protocol.*    parse controller events, build commands (ArduinoJson)
+  main/app/app.*         link glue: ping every 500 ms, get_state on connect, admin mode
+  main/ui/ui.*           LVGL 9.1 screens, 1024 x 600, Hebrew right-to-left
+  main/ui/fonts/         generated LVGL fonts (do not edit; see fonts/)
+  fonts/                 Noto Sans Hebrew + icon font, make_fonts.sh
+  sim/                   PC simulator: headless display, scripted controller, screenshots
+```
+
+`main/app` and `main/ui` have no platform code; the same files build for
+the screen and for the simulator.
+
+## Screens
+
+Header: connection, active program, machine state, admin button.
+Tabs: work (start/stop, speed, sheet counter, eye, guns), gun tests,
+programs (load), patterns (view), settings (view).  Alerts (safety trips,
+calibration) use the same texts as the PC GUI.  Admin mode: password 1234,
+10 minutes, as on the PC.  Editing patterns and settings on the screen is
+the next step.
+
+## Simulator
+
+```
+cd hmi/sim && ./build.sh        # Linux: g++, git, python3 + Pillow
+```
+
+Fetches LVGL 9.1.0 and ArduinoJson 7.2.1 into `sim/.deps`, builds, runs the
+scripted scenes in `sim_main.cpp` and writes PNGs to `sim/out/`.  Copies of
+the current screenshots are in `docs/hmi/`.
+
+LVGL note: in 9.1 a right-to-left flex row with free space is drawn shifted
+by that free space; centred rows are therefore sized to their content.
