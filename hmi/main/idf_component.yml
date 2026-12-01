@@ -1,0 +1,11 @@
+## Same component versions as the maker's LVGL example (Lesson09, board V1.2),
+## plus the USB host CDC-ACM driver and ArduinoJson.
+dependencies:
+  idf:
+    version: '>=5.5.0'
+  lvgl/lvgl: '9.1.0'
+  espressif/esp_lvgl_port: '2.6.0'
+  espressif/esp_lcd_ek79007: '1.0.2'
+  espressif/esp_lcd_touch_gt911: '1.1.3'
+  espressif/usb_host_cdc_acm: '^2.0.0'
+  bblanchon/arduinojson: '^7.2.1'
