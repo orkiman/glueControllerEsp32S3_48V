@@ -1,0 +1,250 @@
+<title>ארון בקר הדבק</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;800&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a workshop drawing sheet. Title block on top, the model on a large
+   canvas, view presets and a part legend beside it (below it on a phone). */
+:root {
+  --bg: #eef1f3;
+  --sheet: #f8fafb;
+  --ink: #1d2328;
+  --muted: #5d6973;
+  --line: #cfd6dc;
+  --accent: #1f6fb2;
+  --accent-ink: #ffffff;
+  --scene: #e4e9ed;
+  --font-body: "Assistant", "Segoe UI", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14181c; --sheet: #1b2026; --ink: #e7ebee; --muted: #9aa6b0; --line: #2f3740;
+    --accent: #4d9be0; --accent-ink: #0b1218; --scene: #20262d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14181c; --sheet: #1b2026; --ink: #e7ebee; --muted: #9aa6b0; --line: #2f3740;
+  --accent: #4d9be0; --accent-ink: #0b1218; --scene: #20262d; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 24px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 14px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px;
+  border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
+h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 2px 0 0; }
+.dims { display: flex; gap: 8px; flex-wrap: wrap; direction: ltr; }
+.dim { font-family: var(--font-mono); font-size: 0.9rem; border: 1px solid var(--line); background: var(--sheet);
+  padding: 4px 10px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.dim b { color: var(--muted); font-weight: 500; margin-right: 6px; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
+@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.stage { position: relative; background: var(--scene); border: 1px solid var(--line); border-radius: 10px;
+  min-height: 420px; height: min(72vh, 680px); overflow: hidden; touch-action: none; }
+@media (max-width: 860px) { .stage { height: 62vh; min-height: 340px; } }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.hint { position: absolute; inset: auto 12px 10px auto; font-size: 0.85rem; color: var(--muted);
+  background: color-mix(in srgb, var(--sheet) 80%, transparent); padding: 4px 8px; border-radius: 6px; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+aside { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.panel { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
+.panel h2 { margin: 0; font-size: 0.8rem; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.views { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button { font: inherit; font-weight: 600; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px 8px; cursor: pointer; }
+button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:focus-visible, input:focus-visible + .sw { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.legend label { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 4px 2px; }
+.legend input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sw { width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--line); flex: none; }
+.legend input:not(:checked) + .sw { background: transparent !important; }
+.legend input:not(:checked) ~ span.t { color: var(--muted); text-decoration: line-through; }
+.grp { font-size: 0.75rem; color: var(--muted); margin-top: 6px; letter-spacing: 0.06em; }
+.note { color: var(--muted); font-size: 0.9rem; margin: 0; line-height: 1.5; }
+.err { color: #c0392b; padding: 16px; }
+</style>
+
+<div class="wrap" dir="rtl">
+  <header>
+    <div>
+      <h1>ארון בקר הדבק</h1>
+      <p class="sub">טיוטה 2 — מסך 10.1 אינץ' בפנל קדמי נטוי 15° לאחור, כל הכבלים מאחור</p>
+    </div>
+    <div class="dims" id="dims"></div>
+  </header>
+
+  <div class="main">
+    <div class="stage" id="stage">
+      <div class="loading" id="loading">טוען מודל…</div>
+      <div class="hint">גרירה: סיבוב · גלגלת / צביטה: זום · שתי אצבעות: הזזה</div>
+    </div>
+
+    <aside>
+      <section class="panel" aria-labelledby="h-views">
+        <h2 id="h-views">מבטים</h2>
+        <div class="views" id="views">
+          <button type="button" data-view="front" aria-pressed="true">מלפנים</button>
+          <button type="button" data-view="rear" aria-pressed="false">מאחור</button>
+          <button type="button" data-view="open" aria-pressed="false">פתוח מלמעלה</button>
+          <button type="button" data-view="explode" aria-pressed="false">מפורק</button>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="h-parts">
+        <h2 id="h-parts">חלקים</h2>
+        <ul class="legend" id="legend"></ul>
+      </section>
+      <section class="panel">
+        <p class="note">החלקים המודפסים בצבע מלא. החלקים הקנויים שקופים למחצה, במידות מגיליונות הנתונים, לבדיקת התאמה בלבד.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const PARTS = /*__PARTS__*/[];
+const META = /*__META__*/{};
+const GROUPS = { printed: "חלקים מודפסים", panel: "פנל קדמי", parts: "חלקים קנויים (להמחשה)" };
+
+document.getElementById("dims").innerHTML =
+  `<span class="dim"><b>W</b>${META.W} mm</span><span class="dim"><b>D</b>${META.D} mm</span>` +
+  `<span class="dim"><b>H</b>${META.H} mm</span><span class="dim"><b>∠</b>${META.tilt}°</span>`;
+
+function parseStl(b64) {
+  const bin = atob(b64), n = bin.length, buf = new ArrayBuffer(n), u8 = new Uint8Array(buf);
+  for (let i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+  const dv = new DataView(buf), tris = dv.getUint32(80, true);
+  const pos = new Float32Array(tris * 9);
+  let o = 84;
+  for (let t = 0; t < tris; t++) {
+    o += 12;
+    for (let k = 0; k < 9; k++) { pos[t * 9 + k] = dv.getFloat32(o, true); o += 4; }
+    o += 2;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+try {
+  if (!window.THREE || !THREE.OrbitControls) throw new Error("three.js did not load");
+  const stage = document.getElementById("stage");
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  stage.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 5, 5000);
+  camera.up.set(0, 0, 1);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  const center = new THREE.Vector3(META.W / 2, META.D / 2, META.H / 2 - 10);
+  controls.target.copy(center);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-300, -500, 700); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(500, 600, 200); scene.add(fill);
+  const grid = new THREE.GridHelper(600, 24, 0x8a96a0, 0xb5bec6);
+  grid.rotation.x = Math.PI / 2; grid.position.set(META.W / 2, META.D / 2, -0.5);
+  grid.material.transparent = true; grid.material.opacity = 0.35; scene.add(grid);
+
+  function applyTheme() { scene.background = new THREE.Color(cssVar("--scene") || "#e4e9ed"); }
+  applyTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+  new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  const meshes = {};
+  const legend = document.getElementById("legend");
+  let lastGroup = "";
+  for (const p of PARTS) {
+    const geo = parseStl(p.stl);
+    const solid = p.opacity >= 1;
+    const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.75, metalness: 0.05,
+      transparent: !solid, opacity: p.opacity, depthWrite: solid, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat);
+    const obj = new THREE.Group(); obj.add(mesh);
+    if (solid) {
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28),
+        new THREE.LineBasicMaterial({ color: 0x1d2328, transparent: true, opacity: 0.35 }));
+      obj.add(edges);
+    }
+    obj.userData = { explode: new THREE.Vector3(...p.explode), t: 0 };
+    scene.add(obj); meshes[p.id] = obj;
+    const g = GROUPS[p.group];
+    if (g !== lastGroup) { const li = document.createElement("li"); li.className = "grp"; li.textContent = g; legend.append(li); lastGroup = g; }
+    const li = document.createElement("li");
+    li.innerHTML = `<label><input type="checkbox" id="part-${p.id}" checked><span class="sw" style="background:${p.color}"></span><span class="t">${p.name}</span></label>`;
+    legend.append(li);
+    li.querySelector("input").addEventListener("change", e => { obj.visible = e.target.checked; });
+  }
+  document.getElementById("loading").remove();
+
+  function setVisible(id, on) { meshes[id].visible = on; const cb = document.getElementById("part-" + id); if (cb) cb.checked = on; }
+
+  let explodeTarget = 0, camFrom = null, camTo = null, camT = 1;
+  const VIEWS = {
+    front:   { pos: [META.W / 2 + 230, -430, 300], lid: true,  panel: true,  explode: 0 },
+    rear:    { pos: [META.W / 2 - 260, META.D + 430, 260], lid: true, panel: true, explode: 0 },
+    open:    { pos: [META.W / 2 + 120, -220, 560], lid: false, panel: true, explode: 0 },
+    explode: { pos: [META.W / 2 + 330, -480, 380], lid: true,  panel: true,  explode: 1 },
+  };
+  // Pull the camera back on narrow (portrait) screens so the whole box fits.
+  function fitted(pos) {
+    const p = new THREE.Vector3(...pos), d = p.clone().sub(center);
+    const k = Math.max(1, 1.05 / Math.max(0.3, camera.aspect));
+    return center.clone().add(d.multiplyScalar(k));
+  }
+  let currentView = "front";
+  function go(name, instant) {
+    currentView = name;
+    const v = VIEWS[name];
+    setVisible("lid", v.lid);
+    setVisible("panel", v.panel); setVisible("screen", v.panel);
+    explodeTarget = v.explode;
+    camFrom = camera.position.clone(); camTo = fitted(v.pos); camT = instant ? 1 : 0;
+    if (instant) camera.position.copy(camTo);
+    document.querySelectorAll("#views button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === name)));
+  }
+  document.getElementById("views").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(b.dataset.view); });
+  go("front", true);
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage); resize();
+  go(currentView, true);
+
+  function tick() {
+    if (camT < 1) {
+      camT = reduce ? 1 : Math.min(1, camT + 0.05);
+      const k = 1 - Math.pow(1 - camT, 3);
+      camera.position.lerpVectors(camFrom, camTo, k);
+      controls.target.copy(center);
+    }
+    for (const id in meshes) {
+      const o = meshes[id], u = o.userData;
+      u.t += (explodeTarget - u.t) * (reduce ? 1 : 0.12);
+      o.position.copy(u.explode).multiplyScalar(u.t);
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+  }
+  tick();
+} catch (err) {
+  const l = document.getElementById("loading");
+  if (l) { l.className = "err"; l.textContent = "לא ניתן להציג את המודל בתלת-ממד בדפדפן הזה (" + err.message + ")."; }
+}
+</script>
