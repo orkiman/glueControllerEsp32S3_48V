@@ -28,17 +28,17 @@ sits against the inside of the panel behind a 1.5 mm lip, so it is recessed
 self-tapping M3 screws into standoffs on the panel (holes 241 x 141).  A
 stick-on screen protector is recommended against glue.
 
-Inside: supplies stacked at the left, controller board on four standoffs
+Inside: supplies stacked at the left, staggered 25 mm so that the screw
+terminals of both (rear end) can be reached from above with the lid off, controller board on four standoffs
 at the right, 155 mm DIN rail behind them (fuse terminals, 0 V / +24 V / PE
 terminals, R1, DDR-30G-5).  Everything inside was moved 30 mm back to clear
 the screen.  The model checks that no part touches another.
 
-Fasteners: M3 heat-set inserts in the body (17 pockets), M3 screws for the
+Fasteners: M3 x L6 x OD5 heat-set inserts (pocket 4.4 x 7 mm) in the body (17 pockets), M3 screws for the
 lid, front panel, board, rail and strap; 4 self-tapping M3 for the screen.
 
 ## To verify before printing
 
-- `INSERT_D`: pocket diameter for the inserts actually bought.
 - Mains inlet Bulgin BZV01/Z0000/10: cut-out 34.4 x 70.1 is the catalogue
   minimum.  Panel thickness for the /10 version is not known yet; the
   wall is 3 mm and can be thinned around the cut-out.

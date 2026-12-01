@@ -64,7 +64,7 @@ o.append('<style>.t{font-size:13px;fill:#222}.s{font-size:12px;fill:#333}'
          '.b{font-size:13px;font-weight:bold;fill:#111}.h{font-size:20px;font-weight:bold;fill:#111}'
          '.n{font-size:12px;fill:#555;font-style:italic}</style>')
 o.append(f'<rect width="{W}" height="{H}" fill="#fff"/>')
-text(30, 34, "Glue controller cabinet - wiring diagram (DRAFT 4)", "h")
+text(30, 34, "Glue controller cabinet - wiring diagram (DRAFT 5)", "h")
 text(30, 54, "Fuse values are provisional. Dashed = optional / not decided. X1 = DIN rail terminals (strip at the bottom).", "n")
 
 # ---------------------------------------------------------------- mains
@@ -125,9 +125,9 @@ text(570, 302, "0 V", "b", col=C0)
 text(1232, 302, "0 V", "b", col=C0)
 text(1232, 318, "X1: 1-4", "s")
 # optional PE bond
-line([(520, 285), (520, 340)], CPE, 2.5, "6 4")
-text(512, 356, "PE bond, one point", "n", "end")
-text(512, 372, "(to decide)", "n", "end")
+line([(520, 285), (520, 340)], CPE, 2.5)
+text(512, 356, "0 V to PE, one point", "n", "end")
+text(512, 372, "(X1 PE terminal)", "n", "end")
 
 # ---------------------------------------------------------------- board
 box(700, 330, 260, 440, "Controller board", fill="#ecfdf5")

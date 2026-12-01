@@ -44,12 +44,17 @@ SCR_V = PANEL_L / 2                         # screen centre, measured up the slo
 # ------------------------------------------------------------------ internal parts
 SHIFT = 30.0                                # everything inside moved back to clear the screen
 PSU_L, PSU_W, PSU_H = 129.0, 97.0, 30.0     # Mean Well LRS-100-24
-PSU_X0, PSU_Y0, PSU_GAP = 4.5, 13.0 + SHIFT, 10.0
+PSU_X0, PSU_GAP = 4.5, 10.0
+# The two supplies are staggered so that the screw terminals of both (at the
+# rear end, towards the mains inlet) can be reached from above with the lid off.
+PSU_Y0_UP = 13.0 + SHIFT                    # upper supply (48 V stage)
+PSU_STAGGER = 25.0
+PSU_Y0 = PSU_Y0_UP + PSU_STAGGER            # lower supply (24 V stage), on the floor
 PCB_W, PCB_D = 118.7, 93.0
 PCB_X0, PCB_Y0, PCB_STANDOFF = 128.0, 20.0 + SHIFT, 8.0
 PCB_HOLES = [(6.0, 5.0), (113.7, 5.0), (24.5, 88.5), (94.7, 88.5)]   # KiCad, y down
 
-INSERT_D, INSERT_DEPTH = 4.0, 7.0           # M3 heat-set insert pocket, VERIFY with the inserts
+INSERT_D, INSERT_DEPTH = 4.4, 7.0           # pocket for M3 x L6 x OD5 heat-set inserts (bought)
 SCREW_D = 3.4
 
 POST_X, POST_Y, POST_SX, POST_SY = 107.0, 70.0 + SHIFT, 10.0, 12.0   # PSU strap post
@@ -167,7 +172,7 @@ def make_body():
     # --- controller PCB standoffs
     for hx, hy in PCB_HOLES:
         x, y = PCB_X0 + hx, PCB_Y0 + (PCB_D - hy)
-        body = body.union(zcyl(x, y, 8.0, 0, FL + PCB_STANDOFF))
+        body = body.union(zcyl(x, y, 9.0, 0, FL + PCB_STANDOFF))
         body = body.cut(zcyl(x, y, INSERT_D, FL + PCB_STANDOFF - INSERT_DEPTH, FL + PCB_STANDOFF + 1))
 
     # --- DIN rail bosses
@@ -242,8 +247,9 @@ def make_strap():
 
 def make_spacer():
     z0 = FL + PSU_H
-    ring = box(PSU_X0, PSU_X0 + PSU_W, PSU_Y0, PSU_Y0 + PSU_L, z0, z0 + PSU_GAP)
-    return ring.cut(box(PSU_X0 + 8, PSU_X0 + PSU_W - 8, PSU_Y0 + 8, PSU_Y0 + PSU_L - 8, z0 - 1, z0 + PSU_GAP + 1))
+    y0, y1 = PSU_Y0, PSU_Y0_UP + PSU_L        # where the two supplies overlap
+    ring = box(PSU_X0, PSU_X0 + PSU_W, y0, y1, z0, z0 + PSU_GAP)
+    return ring.cut(box(PSU_X0 + 8, PSU_X0 + PSU_W - 8, y0 + 8, y1 - 8, z0 - 1, z0 + PSU_GAP + 1))
 
 
 def dummies():
@@ -251,7 +257,8 @@ def dummies():
     out = []
     for k in range(2):
         z0 = FL + k * (PSU_H + PSU_GAP)
-        out.append(box(PSU_X0, PSU_X0 + PSU_W, PSU_Y0, PSU_Y0 + PSU_L, z0, z0 + PSU_H))
+        y0 = PSU_Y0 if k == 0 else PSU_Y0_UP
+        out.append(box(PSU_X0, PSU_X0 + PSU_W, y0, y0 + PSU_L, z0, z0 + PSU_H))
     z = FL + PCB_STANDOFF
     out.append(box(PCB_X0, PCB_X0 + PCB_W, PCB_Y0, PCB_Y0 + PCB_D, z, z + 1.6))
     out.append(box(PCB_X0 + 62, PCB_X0 + 92, PCB_Y0 + 20, PCB_Y0 + 88, z + 1.6, z + 22))   # DevKit
