@@ -30,10 +30,24 @@ the screen and for the simulator.
 
 Header: connection, active program, machine state, admin button.
 Tabs: work (start/stop, speed, sheet counter, eye, guns), gun tests,
-programs (load), patterns (view), settings (view).  Alerts (safety trips,
-calibration) use the same texts as the PC GUI.  Admin mode: password 1234,
-10 minutes, as on the PC.  Editing patterns and settings on the screen is
-the next step.
+programs (load), patterns, settings.  Alerts (safety trips, calibration,
+rejected values) use the same texts as the PC GUI.  Admin mode: password
+1234, 10 minutes, as on the PC.
+
+Editing (admin; a tap without admin asks for the password):
+- Settings: tap a row, numeric keypad with the PC GUI's ranges (pick
+  0.1-1.5 A > hold 0.05-0.5 A, ...), choice dialogs for encoder source and
+  eye logic, test duration (screen-local), encoder calibration (arm /
+  cancel).  Sent at once as `set_config` with that one field.
+- Patterns: tap a gun to open its editor: type (none / lines / dots), drop
+  size, one row per segment (start / end / spacing, delete), add, clear.
+  Checked before sending (end >= start, spacing > 0, no overlap, <= 64)
+  and sent at once as a full `set_pattern`, like the PC editor.
+- The screen updates its own copy at once; if the controller rejects a
+  value it re-sends the old one (see 7.1f) and the screen shows why.
+
+Still to do: program save-as / rename / delete (needs a Hebrew keyboard),
+the ESP32-P4 platform port.
 
 ## Simulator
 

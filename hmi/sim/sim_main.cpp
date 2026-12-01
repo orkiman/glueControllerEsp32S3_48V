@@ -12,6 +12,7 @@
 #include "lvgl.h"
 #include "app/app.h"
 #include "ui/ui.h"
+#include "app/protocol.h"
 
 static constexpr int W = 1024, H = 600;
 static uint16_t s_fb[W * H];
@@ -109,7 +110,44 @@ int main() {
     shot("09_admin_prompt");
     ui::closeModal();
 
-    printf("commands sent by the screen (first 6 of %zu):\n", s_sent.size());
-    for (size_t i = 0; i < s_sent.size() && i < 6; ++i) printf("  %s", s_sent[i].c_str());
+    // --- editing (admin) ---
+    feed("{\"event\":\"status\",\"active\":false,\"speed_mm_s\":0,\"eye\":false,\"sheet_count\":12840}");
+    app::state().alert = hmi::Alert{};
+    app::tryAdmin("1234");
+    ui::showTab(ui::TAB_SETTINGS);
+    shot("10_settings_admin");
+    ui::editSetting(5);                  // hold current
+    shot("11_number_input");
+    ui::closeModal();
+    ui::editSetting(6);                  // encoder source
+    shot("12_choice");
+    ui::closeModal();
+
+    ui::showTab(ui::TAB_PATTERNS);
+    ui::openPatternEditor(1);            // gun 2, dots
+    shot("13_pattern_editor_dots");
+    ui::openPatternEditor(0);            // gun 1, lines
+    shot("14_pattern_editor_lines");
+    ui::editPatternValue(0, 1);          // end of segment 1 -> overlapping value
+    shot("15_segment_input");
+    ui::closeModal();
+    app::leaveAdmin();
+    ui::openPatternEditor(0);
+    shot("16_pattern_editor_view_only");
+    ui::openPatternEditor(-1);
+
+    // protocol checks
+    hmi::GunPattern p; p.type = hmi::PatternType::Lines;
+    p.elements = {{20, 120, 0}, {100, 200, 0}};
+    std::string why;
+    bool ok = protocol::validatePattern(p, why);
+    printf("overlap rejected: %s (%s)\n", ok ? "NO" : "yes", why.c_str());
+    p.elements = {{20, 120, 0}, {130, 200, 0}};
+    printf("valid accepted: %s\n", protocol::validatePattern(p, why) ? "yes" : "NO");
+    printf("set_pattern: %s", protocol::cmdSetPattern(1, p).c_str());
+    printf("set_config: %s", protocol::cmdSetConfig("hold_current_a", 0.35f).c_str());
+    int nonPing = 0;
+    for (const auto& l : s_sent) if (l.find("ping") == std::string::npos) { printf("sent: %s", l.c_str()); ++nonPing; }
+    printf("%d non-ping commands, %zu total\n", nonPing, s_sent.size());
     return 0;
 }

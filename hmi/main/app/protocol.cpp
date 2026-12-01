@@ -27,6 +27,28 @@ static const char* tripText(const char* reason) {
     return nullptr;
 }
 
+// Reasons the controller gives when it rejects set_config / set_pattern.
+static const char* rejectText(const char* r) {
+    static const struct { const char* key; const char* text; } map[] = {
+        {"bad_pulses_per_mm", "פולסים למ\"מ חייב להיות גדול מ-0"},
+        {"bad_pick_current", "זרם משיכה לא תקין"},
+        {"pick_too_high", "זרם משיכה מעל 1.5A"},
+        {"bad_hold_current", "זרם החזקה לא תקין"},
+        {"hold_too_high", "זרם החזקה מעל 0.5A"},
+        {"hold_ge_pick", "זרם ההחזקה חייב להיות קטן מזרם המשיכה"},
+        {"bad_encoder_source", "מקור אנקודר לא תקין"},
+        {"bad_paper_length", "אורך דף לא תקין"},
+        {"too_many_elements", "יותר מ-64 מקטעים"},
+        {"missing_start_end", "מקטע בלי התחלה או סוף"},
+        {"end_before_start", "סוף מקטע לפני ההתחלה"},
+        {"bad_spacing", "מרווח בין נקודות חייב להיות גדול מ-0"},
+        {"bad_on_timeout", "גודל טיפה חייב להיות גדול מ-0"},
+        {"bad_type", "סוג דפוס לא תקין"},
+    };
+    for (const auto& m : map) if (!strcmp(r, m.key)) return m.text;
+    return nullptr;
+}
+
 static void showAlert(State& st, AlertLevel level, const std::string& text,
                       uint32_t now_ms, uint32_t timeout_ms) {
     // A stop message is only replaced by another stop message.
@@ -73,6 +95,10 @@ static void onError(State& st, const char* cmd, const char* reason, uint32_t now
     }
     if (!strcmp(reason, "machine_active")) {
         showAlert(st, AlertLevel::Warn, "בדיקת אקדח אפשרית רק כשהמכונה עצורה.", now, 5000);
+        return;
+    }
+    if (const char* t = rejectText(reason)) {
+        showAlert(st, AlertLevel::Warn, std::string("הבקר דחה את השינוי: ") + t + " — הערך הקודם נשאר.", now, 8000);
         return;
     }
     if (!strcmp(reason, "no_pattern")) {
@@ -189,5 +215,52 @@ std::string cmdTestOpen(int gun, uint32_t ms) {
 std::string cmdTestClose(int gun) { JsonDocument d; d["cmd"] = "test_close"; d["gun"] = gun; return line(d); }
 std::string cmdLoadProgram(int id) { JsonDocument d; d["cmd"] = "load_program"; d["id"] = id; return line(d); }
 std::string cmdCalibArm(float mm) { JsonDocument d; d["cmd"] = "calib_arm"; d["paper_length_mm"] = mm; return line(d); }
+
+std::string cmdSetConfig(const char* key, float v) {
+    JsonDocument d; d["cmd"] = "set_config"; d[key] = v; return line(d);
+}
+std::string cmdSetConfigInt(const char* key, int v) {
+    JsonDocument d; d["cmd"] = "set_config"; d[key] = v; return line(d);
+}
+std::string cmdSetConfigBool(const char* key, bool v) {
+    JsonDocument d; d["cmd"] = "set_config"; d[key] = v; return line(d);
+}
+
+std::string cmdSetPattern(int gun, const GunPattern& p) {
+    JsonDocument d;
+    d["cmd"] = "set_pattern";
+    d["gun"] = gun;
+    d["type"] = p.type == PatternType::Lines ? "lines" : p.type == PatternType::Dots ? "dots" : "none";
+    d["on_timeout_ms"] = p.on_timeout_ms;
+    JsonArray arr = d["elements"].to<JsonArray>();
+    if (p.type != PatternType::None) {
+        for (const auto& e : p.elements) {
+            JsonObject o = arr.add<JsonObject>();
+            o["start"] = e.start_mm;
+            o["end"] = e.end_mm;
+            if (p.type == PatternType::Dots) o["spacing"] = e.spacing_mm;
+        }
+    }
+    return line(d);
+}
+
+bool validatePattern(const GunPattern& p, std::string& why) {
+    char b[160];
+    if (p.on_timeout_ms <= 0) { why = "גודל טיפה חייב להיות גדול מ-0"; return false; }
+    if (p.type == PatternType::None) return true;
+    if ((int)p.elements.size() > MAX_ELEMENTS) { why = "יותר מ-64 מקטעים"; return false; }
+    for (size_t i = 0; i < p.elements.size(); ++i) {
+        const auto& e = p.elements[i];
+        if (e.start_mm < 0) { snprintf(b, sizeof(b), "מקטע %u: התחלה לפני 0", (unsigned)(i + 1)); why = b; return false; }
+        if (e.end_mm < e.start_mm) { snprintf(b, sizeof(b), "מקטע %u: הסוף לפני ההתחלה", (unsigned)(i + 1)); why = b; return false; }
+        if (p.type == PatternType::Dots && e.spacing_mm <= 0) {
+            snprintf(b, sizeof(b), "מקטע %u: מרווח חייב להיות גדול מ-0", (unsigned)(i + 1)); why = b; return false;
+        }
+        if (i > 0 && e.start_mm < p.elements[i - 1].end_mm) {
+            snprintf(b, sizeof(b), "מקטע %u חופף למקטע %u", (unsigned)(i + 1), (unsigned)i); why = b; return false;
+        }
+    }
+    return true;
+}
 
 } // namespace protocol
