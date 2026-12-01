@@ -262,6 +262,33 @@ connect and after `ready`, and never pushes its local defaults.
 The UART line limit and the web command body limit are 4096 bytes, so a full
 64-element pattern fits.
 
+### 7.1f Touch-screen link on the native USB port (build `esp32s3_devkitc_n16r8_hmi`)
+
+Added 2026-12 for the embedded touch screen (Elecrow CrowPanel Advanced
+10.1, ESP32-P4, which is the USB host).  Compiled only with
+`-DHMI_USB_LINK=1`, i.e. the PlatformIO env `esp32s3_devkitc_n16r8_hmi`.
+The env `esp32s3_devkitc_n16r8` stays the production build and behaves as
+before.
+
+- Second NDJSON link on the DevKit's "USB" connector (USB Serial/JTAG
+  controller, CDC device, `USBSerial`), same protocol as UART0.  PC and
+  screen can be connected at the same time.
+- Each event carries a destination mask (`evt::LINK_UART`, `evt::LINK_USB`,
+  0 = all).  `ack` / `error`, the reply to `get_state` / `list_programs` and
+  the re-send after a rejected `set_config` / `set_pattern` go only to the
+  link that sent the command.  A change made on one link is pushed to the
+  other link(s) (`livesync::othersOf`); a change from the web or internal
+  (calibration, program load) goes to all.  Status and other events go to
+  all.
+- The emitter never blocks on USB: a line that does not fit in the 8 KB TX
+  buffer (screen unplugged or not reading) is dropped whole.
+- Any accepted command on either link feeds the 2 s HMI watchdog.
+
+Compile-checked in the cloud session with the ESP32 Arduino core 2.0.17
+(both envs).  Not linked, not run on hardware; run
+`py tools/check_isr_iram.py` on the real build (the ISR paths were not
+touched).
+
 ### 7.1e Calibration sheet length
 
 - Config `calib_paper_mm` (default 297): the known sheet length for

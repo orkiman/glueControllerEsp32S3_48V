@@ -151,7 +151,19 @@ static void emitterTask(void*) {
         size_t n = serializeJson(doc, line, sizeof(line) - 2);
         line[n++] = '\n';
         line[n]   = '\0';
-        Serial.write(reinterpret_cast<const uint8_t*>(line), n);
+        const bool toAll = (e.dest == 0);
+        if (toAll || (e.dest & LINK_UART)) {
+            Serial.write(reinterpret_cast<const uint8_t*>(line), n);
+        }
+#if HMI_USB_LINK
+        // Never block on the screen link: a line that does not fit in the TX
+        // buffer (screen unplugged or not reading) is dropped whole, so the
+        // screen never receives half a JSON line.
+        if ((toAll || (e.dest & LINK_USB)) && USBSerial &&
+            USBSerial.availableForWrite() >= (int)n) {
+            USBSerial.write(reinterpret_cast<const uint8_t*>(line), n);
+        }
+#endif
     }
 }
 
@@ -191,11 +203,11 @@ static inline void setStr(char* dst, size_t cap, const char* src) {
 void postReady() {
     Event e{}; e.kind = Kind::Ready; post(e);
 }
-void postAck(const char* cmd) {
-    Event e{}; e.kind = Kind::Ack; setStr(e.cmd, sizeof(e.cmd), cmd); post(e);
+void postAck(const char* cmd, uint8_t dest) {
+    Event e{}; e.kind = Kind::Ack; e.dest = dest; setStr(e.cmd, sizeof(e.cmd), cmd); post(e);
 }
-void postError(const char* cmd, const char* reason) {
-    Event e{}; e.kind = Kind::Error;
+void postError(const char* cmd, const char* reason, uint8_t dest) {
+    Event e{}; e.kind = Kind::Error; e.dest = dest;
     setStr(e.cmd,    sizeof(e.cmd),    cmd);
     setStr(e.reason, sizeof(e.reason), reason);
     post(e);
@@ -203,7 +215,7 @@ void postError(const char* cmd, const char* reason) {
 void postCalibResult(float pulses_per_mm) {
     Event e{}; e.kind = Kind::CalibResult; e.f1 = pulses_per_mm; post(e);
 }
-void postProgramsList(const prog::ProgramMeta* list, size_t count, uint8_t activeId) {
+void postProgramsList(const prog::ProgramMeta* list, size_t count, uint8_t activeId, uint8_t dest) {
     size_t n = (count > prog::MAX_PROGRAMS) ? prog::MAX_PROGRAMS : count;
     {
         StageLock lock;
@@ -211,22 +223,22 @@ void postProgramsList(const prog::ProgramMeta* list, size_t count, uint8_t activ
         s_plCount = n;
         s_plActive = activeId;
     }
-    Event e{}; e.kind = Kind::ProgramList; post(e);
+    Event e{}; e.kind = Kind::ProgramList; e.dest = dest; post(e);
 }
-void postConfig(const cfg::RuntimeConfig* config) {
+void postConfig(const cfg::RuntimeConfig* config, uint8_t dest) {
     {
         StageLock lock;
         s_evConfig = *config;
     }
-    Event e{}; e.kind = Kind::Config; post(e);
+    Event e{}; e.kind = Kind::Config; e.dest = dest; post(e);
 }
-void postPattern(uint8_t gun_1based, const cfg::GunPattern* pattern) {
+void postPattern(uint8_t gun_1based, const cfg::GunPattern* pattern, uint8_t dest) {
     if (gun_1based < 1 || gun_1based > pins::NUM_GUNS) return;
     {
         StageLock lock;
         s_evPattern[gun_1based - 1] = *pattern;
     }
-    Event e{}; e.kind = Kind::Pattern; e.b1 = gun_1based; post(e);
+    Event e{}; e.kind = Kind::Pattern; e.b1 = gun_1based; e.dest = dest; post(e);
 }
 void postWatchdogTimeout() {
     Event e{}; e.kind = Kind::WatchdogTimeout; post(e);

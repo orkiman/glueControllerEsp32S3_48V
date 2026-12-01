@@ -37,23 +37,37 @@ static inline void bump() {
     s_rev.fetch_add(1, std::memory_order_acq_rel);
 }
 
+uint8_t linkOf(Source src) {
+    switch (src) {
+        case Source::Uart: return evt::LINK_UART;
+        case Source::Usb:  return evt::LINK_USB;
+        default:           return 0;
+    }
+}
+
+uint8_t othersOf(Source src) {
+    return evt::LINKS_PRESENT & static_cast<uint8_t>(~linkOf(src));
+}
+
 void configChanged(Source src) {
     bump();
-    if (src != Source::Uart) evt::postConfig(cfg::Config::active());
+    uint8_t dest = othersOf(src);
+    if (dest) evt::postConfig(cfg::Config::active(), dest);
 }
 
 void patternChanged(uint8_t gun_1based, Source src) {
     bump();
-    if (src != Source::Uart && gun_1based >= 1 && gun_1based <= pins::NUM_GUNS) {
-        evt::postPattern(gun_1based, &cfg::Config::active()->pattern[gun_1based - 1]);
+    uint8_t dest = othersOf(src);
+    if (dest && gun_1based >= 1 && gun_1based <= pins::NUM_GUNS) {
+        evt::postPattern(gun_1based, &cfg::Config::active()->pattern[gun_1based - 1], dest);
     }
 }
 
-void emitProgramsList() {
+void emitProgramsList(uint8_t dest) {
     prog::ProgramMeta list[prog::MAX_PROGRAMS];
     size_t count = 0;
     if (prog::list(list, prog::MAX_PROGRAMS, count)) {
-        evt::postProgramsList(list, count, prog::activeId());
+        evt::postProgramsList(list, count, prog::activeId(), dest);
     }
 }
 
@@ -62,13 +76,13 @@ void programsChanged() {
     emitProgramsList();
 }
 
-void emitFullState() {
+void emitFullState(uint8_t dest) {
     const cfg::RuntimeConfig* c = cfg::Config::active();
-    evt::postConfig(c);
+    evt::postConfig(c, dest);
     for (uint8_t g = 0; g < pins::NUM_GUNS; ++g) {
-        evt::postPattern(g + 1, &c->pattern[g]);
+        evt::postPattern(g + 1, &c->pattern[g], dest);
     }
-    emitProgramsList();
+    emitProgramsList(dest);
 }
 
 void programLoaded() {

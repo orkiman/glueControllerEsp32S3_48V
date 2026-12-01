@@ -95,8 +95,9 @@ static Result handleSetConfig(JsonDocument& doc) {
     else if (s->encoder_source > 1)                  reason = "bad_encoder_source";
     else if (s->calib_paper_mm <= 0.0f)              reason = "bad_paper_length";
     if (reason) {
-        // Rejected: re-send the unchanged config so the PC drops its local edit.
-        if (s_src == livesync::Source::Uart) evt::postConfig(cfg::Config::active());
+        // Rejected: re-send the unchanged config so the sender drops its local edit.
+        uint8_t me = livesync::linkOf(s_src);
+        if (me) evt::postConfig(cfg::Config::active(), me);
         return makeResult(false, "set_config", reason);
     }
 
@@ -111,11 +112,12 @@ static Result handleSetPatternImpl(JsonDocument& doc);
 
 static Result handleSetPattern(JsonDocument& doc) {
     Result r = handleSetPatternImpl(doc);
-    if (!r.ok && s_src == livesync::Source::Uart) {
-        // Rejected: re-send the unchanged pattern so the PC drops its local edit.
+    uint8_t me = livesync::linkOf(s_src);
+    if (!r.ok && me) {
+        // Rejected: re-send the unchanged pattern so the sender drops its local edit.
         uint8_t gun = doc["gun"] | 0;
         if (gun >= 1 && gun <= pins::NUM_GUNS) {
-            evt::postPattern(gun, &cfg::Config::active()->pattern[gun - 1]);
+            evt::postPattern(gun, &cfg::Config::active()->pattern[gun - 1], me);
         }
     }
     return r;
@@ -176,12 +178,12 @@ static Result handleCalibCancel(JsonDocument&) {
 }
 
 static Result handleListPrograms(JsonDocument&) {
-    livesync::emitProgramsList();
+    livesync::emitProgramsList(livesync::linkOf(s_src));
     return makeResult(true, "list_programs");
 }
 
 static Result handleGetState(JsonDocument&) {
-    livesync::emitFullState();
+    livesync::emitFullState(livesync::linkOf(s_src));
     return makeResult(true, "get_state");
 }
 

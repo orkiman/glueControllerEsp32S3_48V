@@ -10,10 +10,22 @@
 //
 // All payloads are POD and small (<= 32 bytes) so xQueueSendFromISR is cheap.
 // The emitter task drains the queue and formats NDJSON on Core 0 only.
-// No module other than EmitterTask is allowed to touch Serial.
+// No module other than EmitterTask is allowed to touch Serial (or USBSerial).
+//
+// Serial HMI links: UART0 (PC, via the CP2102) and, when built with
+// HMI_USB_LINK=1, the native USB port (touch screen).  Each event carries a
+// destination mask; 0 = every link.
 // =============================================================================
 
 namespace evt {
+
+constexpr uint8_t LINK_UART = 1u << 0;   // UART0 / CP2102 -- the PC GUI
+constexpr uint8_t LINK_USB  = 1u << 1;   // native USB CDC -- the touch screen
+#if HMI_USB_LINK
+constexpr uint8_t LINKS_PRESENT = LINK_UART | LINK_USB;
+#else
+constexpr uint8_t LINKS_PRESENT = LINK_UART;
+#endif
 
 enum class Kind : uint8_t {
     Ready = 0,           // {"event":"ready"}
@@ -31,6 +43,7 @@ enum class Kind : uint8_t {
 // Short fixed-width string fields keep the queue element trivially copyable.
 struct Event {
     Kind    kind;
+    uint8_t dest;         // LINK_* mask; 0 = all links
     char    cmd[20];      // for Ack / Error
     char    reason[24];   // for Error
     float   f1;           // CalibResult: pulses_per_mm ; Status: pos_mm
@@ -57,12 +70,12 @@ void setCallback(EventCallback cb, void* user = nullptr);
 
 // --- Convenience helpers (task context only) ---
 void postReady();
-void postAck(const char* cmd);
-void postError(const char* cmd, const char* reason);
+void postAck(const char* cmd, uint8_t dest = 0);
+void postError(const char* cmd, const char* reason, uint8_t dest = 0);
 void postCalibResult(float pulses_per_mm);
-void postProgramsList(const prog::ProgramMeta* list, size_t count, uint8_t activeId);
-void postConfig(const cfg::RuntimeConfig* config);
-void postPattern(uint8_t gun_1based, const cfg::GunPattern* pattern);
+void postProgramsList(const prog::ProgramMeta* list, size_t count, uint8_t activeId, uint8_t dest = 0);
+void postConfig(const cfg::RuntimeConfig* config, uint8_t dest = 0);
+void postPattern(uint8_t gun_1based, const cfg::GunPattern* pattern, uint8_t dest = 0);
 void postWatchdogTimeout();
 void postStatus(float pos_mm, float speed_mm_s, bool active,
                 uint32_t maxLoopGapUs, uint32_t maxEventLatePulses,

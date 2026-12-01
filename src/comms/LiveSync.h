@@ -11,13 +11,21 @@
 //     buffer and the program store (UART RX task, network task, autosave).
 //   * A revision counter increments on every change.  The web page polls it
 //     via /api/status and reloads when it moves.
-//   * Changes are pushed to the PC as config / pattern / programs_list events.
-//     A set_config / set_pattern that came *from* the PC is not echoed back.
+//   * Changes are pushed to the serial HMIs (PC, touch screen) as config /
+//     pattern / programs_list events.  A set_config / set_pattern is not
+//     echoed back to the link it came from.
 // =============================================================================
 
 namespace livesync {
 
-enum class Source : uint8_t { Uart = 0, Web = 1, Internal = 2 };
+enum class Source : uint8_t { Uart = 0, Web = 1, Internal = 2, Usb = 3 };
+
+// Serial link (evt::LINK_*) a source talks on; 0 for web / internal.
+uint8_t linkOf(Source src);
+
+// Links that must be told about a change made by `src`: every serial link
+// except the one the change came from (it already knows).  0 = none.
+uint8_t othersOf(Source src);
 
 void init();                       // call before any task can edit
 
@@ -41,8 +49,8 @@ void programsChanged();            // list / names / active id changed
 void programLoaded();              // whole config replaced from storage
 
 // Send the full current state (config, all patterns, program list) over UART.
-void emitFullState();
-void emitProgramsList();
+void emitFullState(uint8_t dest = 0);        // evt::LINK_* mask, 0 = all
+void emitProgramsList(uint8_t dest = 0);
 
 // ISR-safe: hand a calibration result to task context for applying
 // (0 = no pulses counted; still ends calibration mode).
