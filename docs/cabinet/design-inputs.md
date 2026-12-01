@@ -213,3 +213,17 @@ the controller.  Both logic levels are 3.3 V.  PC (UART0 over USB) and
 screen (UART1) can be connected at the same time; firmware needs UART1 added
 with the same NDJSON protocol.  A future PCB revision should bring these
 pins out to a connector.
+
+Changed the same day (owner does not want to solder on this board): the
+data link is a USB cable from the screen's USB OTG port (ESP32-P4 as USB
+host, CDC-ACM host driver) to the DevKit's second, native USB port (GPIO19/20,
+ESP32-S3 USB Serial/JTAG, a CDC device without extra hardware).  The PC
+keeps the CP2102 "UART" port, so both can be connected at once.  The screen
+is still powered from the DDR-30G-5 through UART3-IN (5 V and GND only).
+To check on the hardware: whether the screen's OTG port drives VBUS into the
+DevKit's 5 V (the controller board already feeds the DevKit's 5 V pin); if
+so use a cable without VBUS - the S3 device does not need VBUS to work.
+Firmware: add the native USB CDC as a second link with the same NDJSON
+protocol, and survive unplug / re-enumeration.  Electrical noise from the
+gun drive is the main risk for USB in the box: short shielded cable, away
+from the gun wires.

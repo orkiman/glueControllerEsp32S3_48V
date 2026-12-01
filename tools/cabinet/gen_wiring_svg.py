@@ -64,7 +64,7 @@ o.append('<style>.t{font-size:13px;fill:#222}.s{font-size:12px;fill:#333}'
          '.b{font-size:13px;font-weight:bold;fill:#111}.h{font-size:20px;font-weight:bold;fill:#111}'
          '.n{font-size:12px;fill:#555;font-style:italic}</style>')
 o.append(f'<rect width="{W}" height="{H}" fill="#fff"/>')
-text(30, 34, "Glue controller cabinet - wiring diagram (DRAFT 6)", "h")
+text(30, 34, "Glue controller cabinet - wiring diagram (DRAFT 7)", "h")
 text(30, 54, "Fuse values are provisional. Dashed = optional / not decided. X1 = DIN rail terminals (strip at the bottom).", "n")
 
 # ---------------------------------------------------------------- mains
@@ -113,7 +113,7 @@ dot(1000, 235, C24)
 line([(1000, 235), (1000, 150), (1065, 150)], C24, 2.5, "6 4")
 fuse(1065, 150, "F4", "2 A T", C24)
 line([(1111, 150), (1280, 150)], C24, 2.5, "6 4")
-box(1280, 100, 190, 100, "DDR-30G-5 24 V to 5 V", ["5 V + 0 V to screen UART3-IN", "screen TX -> DevKit GPIO20 (RX)", "screen RX <- DevKit GPIO47 (TX)", "0 V common"], fill="#fff", dash=True)
+box(1280, 100, 190, 100, "DDR-30G-5 24 V to 5 V", ["5 V + 0 V to screen UART3-IN", "data: USB cable, screen OTG port", "to DevKit native USB port", "(PC stays on the UART port)"], fill="#fff", dash=True)
 
 # 0 V
 line([(420, 285), (1225, 285), (1225, 640)], C0)
