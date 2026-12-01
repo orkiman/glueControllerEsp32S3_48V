@@ -14,6 +14,7 @@ namespace hmi {
 
 constexpr int NUM_GUNS = 4;
 constexpr int MAX_ELEMENTS = 64;
+constexpr size_t MAX_PROGRAMS = 20;        // controller's program store
 
 enum class PatternType : uint8_t { None, Lines, Dots };
 

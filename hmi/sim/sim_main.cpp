@@ -131,6 +131,21 @@ int main() {
     ui::editPatternValue(0, 1);          // end of segment 1 -> overlapping value
     shot("15_segment_input");
     ui::closeModal();
+    ui::openPatternEditor(-1);
+    status(false, 0, 12840, false);
+    ui::showTab(ui::TAB_PROGRAMS);
+    shot("17_programs_admin");
+    ui::programNew();
+    shot("18_keyboard_hebrew");
+    ui::closeModal();
+    ui::programRename();
+    shot("19_keyboard_rename");
+    ui::closeModal();
+    status(false, 0, 12840, false);
+    ui::programDelete();
+    shot("20_delete_confirm");
+    ui::closeModal();
+    ui::showTab(ui::TAB_PATTERNS);
     app::leaveAdmin();
     ui::openPatternEditor(0);
     shot("16_pattern_editor_view_only");

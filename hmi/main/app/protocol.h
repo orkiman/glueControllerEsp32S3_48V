@@ -33,6 +33,9 @@ std::string cmdSetConfig(const char* key, float value);
 std::string cmdSetConfigInt(const char* key, int value);
 std::string cmdSetConfigBool(const char* key, bool value);
 std::string cmdSetPattern(int gun_1based, const hmi::GunPattern& p);
+std::string cmdSaveProgram(int id, const std::string& name);    // id 0 = new
+std::string cmdRenameProgram(int id, const std::string& name);
+std::string cmdDeleteProgram(int id);
 
 // Checks a pattern before it is sent: the controller's rules (end >= start,
 // spacing > 0 for dots, on-time > 0, at most 64 segments) plus the PC

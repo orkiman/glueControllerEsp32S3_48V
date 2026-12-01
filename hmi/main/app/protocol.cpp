@@ -44,6 +44,10 @@ static const char* rejectText(const char* r) {
         {"bad_spacing", "מרווח בין נקודות חייב להיות גדול מ-0"},
         {"bad_on_timeout", "גודל טיפה חייב להיות גדול מ-0"},
         {"bad_type", "סוג דפוס לא תקין"},
+        {"save_failed", "שמירת התוכנית נכשלה (אולי אין מקום)"},
+        {"rename_failed", "שינוי השם נכשל"},
+        {"delete_failed", "המחיקה נכשלה"},
+        {"load_failed", "טעינת התוכנית נכשלה"},
     };
     for (const auto& m : map) if (!strcmp(r, m.key)) return m.text;
     return nullptr;
@@ -243,6 +247,14 @@ std::string cmdSetPattern(int gun, const GunPattern& p) {
     }
     return line(d);
 }
+
+std::string cmdSaveProgram(int id, const std::string& name) {
+    JsonDocument d; d["cmd"] = "save_program"; d["id"] = id; d["name"] = name; return line(d);
+}
+std::string cmdRenameProgram(int id, const std::string& name) {
+    JsonDocument d; d["cmd"] = "rename_program"; d["id"] = id; d["name"] = name; return line(d);
+}
+std::string cmdDeleteProgram(int id) { JsonDocument d; d["cmd"] = "delete_program"; d["id"] = id; return line(d); }
 
 bool validatePattern(const GunPattern& p, std::string& why) {
     char b[160];

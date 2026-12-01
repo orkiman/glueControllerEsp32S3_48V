@@ -81,6 +81,7 @@ static struct {
     // programs
     lv_obj_t* progList;
     lv_obj_t* progCurrent;
+    lv_obj_t* progBtn[4];
 
     // patterns
     lv_obj_t* patOverview;
@@ -189,7 +190,8 @@ static ConfirmFn s_confirmFn = nullptr;
 static void* s_confirmUser = nullptr;
 
 void closeModal() {
-    if (w.modal) lv_obj_delete(w.modal);
+    // async: closeModal is often called from an event of a widget inside the modal
+    if (w.modal) lv_obj_delete_async(w.modal);
     w.modal = nullptr;
     w.modalTa = nullptr;
     w.modalMsg = nullptr;
@@ -228,7 +230,7 @@ static void confirm(const char* question, const char* okText, lv_color_t okColor
     s_confirmFn = fn;
     s_confirmUser = user;
     button(row, 230, 80, okColor, okText, &font_he_bold_26, onModalOk, nullptr);
-    button(row, 230, 80, col::grey(), "ביטול", &font_he_bold_26, onModalCancel, nullptr);
+    if (fn) button(row, 230, 80, col::grey(), "ביטול", &font_he_bold_26, onModalCancel, nullptr);
 }
 
 static void onAdminKey(lv_event_t* e) {
@@ -425,65 +427,6 @@ static void buildTests(lv_obj_t* tab) {
     }
     w.testNote = label(tab, &font_he_26, col::muted(), "");
     lv_obj_set_style_text_align(w.testNote, LV_TEXT_ALIGN_CENTER, 0);
-}
-
-// ----------------------------------------------------------------------------- programs tab
-static int s_pendingProgram = -1;
-static void doLoadProgram(void*) {
-    if (s_pendingProgram >= 0) app::send(protocol::cmdLoadProgram(s_pendingProgram));
-}
-
-static void onProgram(lv_event_t* e) {
-    int id = (int)(intptr_t)lv_event_get_user_data(e);
-    const auto& st = app::state();
-    if (id == st.active_program) return;
-    const char* name = "";
-    for (const auto& p : st.programs) if (p.id == id) name = p.name.c_str();
-    static char q[200];
-    snprintf(q, sizeof(q), "לטעון את התוכנית \"%s\"?", name);
-    s_pendingProgram = id;
-    confirm(q, "טען", col::accent(), doLoadProgram, nullptr);
-}
-
-static void buildPrograms(lv_obj_t* tab) {
-    rowFlex(tab, LV_FLEX_ALIGN_START, GAP);
-    w.progList = box(tab, 600, BODY_H - 2 * GAP, col::panel());
-    lv_obj_add_flag(w.progList, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_pad_all(w.progList, 10, 0);
-    colFlex(w.progList, LV_FLEX_ALIGN_START, 8);
-
-    lv_obj_t* side = box(tab, W - 600 - 3 * GAP, BODY_H - 2 * GAP, col::panel());
-    lv_obj_set_style_pad_all(side, 18, 0);
-    colFlex(side, LV_FLEX_ALIGN_START, 12);
-    label(side, &font_he_20, col::muted(), "תוכנית פעילה");
-    w.progCurrent = label(side, &font_he_bold_34, col::text(), "");
-    lv_label_set_long_mode(w.progCurrent, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(w.progCurrent, lv_pct(100));
-    lv_obj_t* note = label(side, &font_he_20, col::muted(),
-                           "לחיצה על תוכנית ברשימה טוענת אותה.\n"
-                           "שמירה בשם, שינוי שם ומחיקה — במצב מנהל (בשלב הבא).");
-    lv_label_set_long_mode(note, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(note, lv_pct(100));
-}
-
-static void fillPrograms() {
-    const auto& st = app::state();
-    std::string sig = std::to_string(st.active_program);
-    for (const auto& p : st.programs) sig += "|" + std::to_string(p.id) + ":" + p.name;
-    if (sig == s_progSig) return;
-    s_progSig = sig;
-    lv_obj_clean(w.progList);
-    for (const auto& p : st.programs) {
-        bool cur = (p.id == st.active_program);
-        char t[80];
-        snprintf(t, sizeof(t), "%s%s", cur ? LV_SYMBOL_OK "  " : "", p.name.c_str());
-        lv_obj_t* b = button(w.progList, lv_pct(100), 70, cur ? col::accent() : col::panel2(), t,
-                             &font_he_bold_26, onProgram, (void*)(intptr_t)p.id);
-        lv_obj_t* l = lv_obj_get_child(b, 0);
-        lv_obj_align(l, LV_ALIGN_RIGHT_MID, -10, 0);
-    }
-    if (st.programs.empty())
-        label(w.progList, &font_he_26, col::muted(), "אין תוכניות");
 }
 
 // ----------------------------------------------------------------------------- number input
@@ -999,6 +942,258 @@ static void fillSettings() {
                                           : "שינוי הגדרות דורש מצב מנהל — לחיצה על הגדרה תבקש סיסמה.");
 }
 
+// ----------------------------------------------------------------------------- text input (program names)
+// On-screen keyboard with Hebrew (Israeli layout), digits and Latin pages.
+// Program names are stored in 31 bytes on the controller, so the keyboard
+// never lets the name grow beyond that (about 15 Hebrew letters) and never
+// cuts a letter in half.
+static constexpr size_t NAME_MAX_BYTES = 31;
+static std::function<bool(const std::string&, std::string&)> s_textFn;
+static lv_obj_t* s_textKb = nullptr;
+
+static const char* kbHebrew[] = {
+    "ק", "ר", "א", "ט", "ו", "ן", "ם", "פ", LV_SYMBOL_BACKSPACE, "\n",
+    "ש", "ד", "ג", "כ", "ע", "י", "ח", "ל", "ך", "ף", "\n",
+    "ז", "ס", "ב", "ה", "נ", "מ", "צ", "ת", "ץ", "\n",
+    "123", "ABC", "רווח", "-", ".", "ביטול", "אישור", ""};
+static const char* kbDigits[] = {
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", LV_SYMBOL_BACKSPACE, "\n",
+    "-", "_", ".", ",", "/", "(", ")", "x", "\"", "'", "\n",
+    "+", "#", "%", "&", ":", "*", "=", "\n",
+    "אבג", "ABC", "רווח", "ביטול", "אישור", ""};
+static const char* kbLatin[] = {
+    "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", LV_SYMBOL_BACKSPACE, "\n",
+    "A", "S", "D", "F", "G", "H", "J", "K", "L", "\n",
+    "Z", "X", "C", "V", "B", "N", "M", "\n",
+    "אבג", "123", "רווח", "ביטול", "אישור", ""};
+
+// Space bar three keys wide.
+static void setKbMap(lv_obj_t* kb, const char** map) {
+    lv_buttonmatrix_set_map(kb, map);
+    uint32_t id = 0;
+    for (const char** k = map; **k; ++k) {
+        if (!strcmp(*k, "\n")) continue;
+        if (!strcmp(*k, "רווח")) lv_buttonmatrix_set_button_width(kb, id, 3);
+        ++id;
+    }
+}
+
+static void textMsg(const char* msg, bool error) {
+    lv_label_set_text(w.modalMsg, msg);
+    lv_obj_set_style_text_color(w.modalMsg, error ? col::red() : col::muted(), 0);
+}
+
+static std::string trimmed(const char* s) {
+    std::string t(s);
+    size_t a = t.find_first_not_of(' '), b = t.find_last_not_of(' ');
+    return a == std::string::npos ? std::string() : t.substr(a, b - a + 1);
+}
+
+static void onTextKey(lv_event_t* e) {
+    lv_obj_t* kb = (lv_obj_t*)lv_event_get_target(e);
+    const char* txt = lv_buttonmatrix_get_button_text(kb, lv_buttonmatrix_get_selected_button(kb));
+    if (!txt) return;
+    if (!strcmp(txt, "אישור")) {
+        std::string name = trimmed(lv_textarea_get_text(w.modalTa));
+        if (name.empty()) { textMsg("הקלד שם", true); return; }
+        std::string why;
+        auto fn = s_textFn;
+        if (fn && !fn(name, why)) { if (!why.empty()) textMsg(why.c_str(), true); return; }
+        if (w.modal && fn) closeModal();         // fn may have opened another dialog
+        refresh();
+    } else if (!strcmp(txt, "ביטול")) {
+        closeModal();
+    } else if (!strcmp(txt, LV_SYMBOL_BACKSPACE)) {
+        lv_textarea_delete_char(w.modalTa);       // removes one whole letter (UTF-8 aware)
+        textMsg("", false);
+    } else if (!strcmp(txt, "123")) { setKbMap(kb, kbDigits);
+    } else if (!strcmp(txt, "ABC")) { setKbMap(kb, kbLatin);
+    } else if (!strcmp(txt, "אבג")) { setKbMap(kb, kbHebrew);
+    } else {
+        if (!strcmp(txt, "רווח")) txt = " ";
+        if (strlen(lv_textarea_get_text(w.modalTa)) + strlen(txt) > NAME_MAX_BYTES) {
+            textMsg("השם ארוך מדי (עד כ-15 אותיות בעברית)", true);
+            return;
+        }
+        lv_textarea_add_text(w.modalTa, txt);
+        textMsg("", false);
+    }
+}
+
+static void textInput(const char* title, const char* initial,
+                      std::function<bool(const std::string&, std::string&)> fn) {
+    s_textFn = std::move(fn);
+    lv_obj_t* card = modalFrame(1000, 580);
+    colFlex(card, LV_FLEX_ALIGN_START, 8);
+    label(card, &font_he_bold_26, col::text(), title);
+    w.modalTa = lv_textarea_create(card);
+    lv_textarea_set_one_line(w.modalTa, true);
+    lv_obj_set_width(w.modalTa, 700);
+    lv_obj_set_style_text_font(w.modalTa, &font_he_bold_34, 0);
+    lv_obj_set_style_text_align(w.modalTa, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_textarea_set_text(w.modalTa, initial);
+    w.modalMsg = label(card, &font_he_20, col::muted(), "");
+    s_textKb = lv_buttonmatrix_create(card);
+    setKbMap(s_textKb, kbHebrew);
+    lv_obj_set_style_base_dir(s_textKb, LV_BASE_DIR_LTR, 0);   // keys in the order of a physical Israeli keyboard
+    lv_obj_set_size(s_textKb, 960, 400);
+    lv_obj_set_style_text_font(s_textKb, &font_he_bold_26, 0);
+    lv_obj_set_style_bg_opa(s_textKb, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(s_textKb, 0, 0);
+    lv_obj_set_style_pad_all(s_textKb, 4, 0);
+    lv_obj_set_style_bg_color(s_textKb, col::panel(), LV_PART_ITEMS);
+    lv_obj_set_style_text_color(s_textKb, col::text(), LV_PART_ITEMS);
+    lv_obj_add_event_cb(s_textKb, onTextKey, LV_EVENT_VALUE_CHANGED, nullptr);
+}
+
+// --- program actions (admin) ---
+static int programIdByName(const std::string& name) {
+    for (const auto& p : app::state().programs) if (p.name == name) return p.id;
+    return 0;
+}
+
+static std::string s_pendingName;
+static int s_pendingId = 0;
+static void doSaveProgram(void*) { app::send(protocol::cmdSaveProgram(s_pendingId, s_pendingName)); }
+
+void programSaveAs() {
+    if (needAdmin()) return;
+    textInput("שמירה בשם — התוכנית הנוכחית תישמר בשם חדש", "", [](const std::string& name, std::string& why) {
+        int id = programIdByName(name);
+        if (!id && app::state().programs.size() >= hmi::MAX_PROGRAMS) {
+            why = "אין מקום — אפשר עד 20 תוכניות. מחק תוכנית קודם.";
+            return false;
+        }
+        s_pendingName = name;
+        s_pendingId = id;
+        if (id) {                             // same name exists: ask before overwriting
+            static char q[160];
+            snprintf(q, sizeof(q), "התוכנית \"%s\" קיימת. להחליף אותה?", name.c_str());
+            confirm(q, "החלף", col::amber(), doSaveProgram, nullptr);
+            why.clear();
+            return false;                     // the confirm dialog replaced the keyboard
+        }
+        doSaveProgram(nullptr);
+        return true;
+    });
+}
+
+void programNew() {
+    if (needAdmin()) return;
+    textInput("תוכנית חדשה — נוצרת בלי דפוסים, עם ההגדרות הנוכחיות", "", [](const std::string& name, std::string& why) {
+        if (programIdByName(name)) { why = "כבר יש תוכנית בשם הזה"; return false; }
+        if (app::state().programs.size() >= hmi::MAX_PROGRAMS) {
+            why = "אין מקום — אפשר עד 20 תוכניות. מחק תוכנית קודם.";
+            return false;
+        }
+        hmi::State& st = app::state();
+        for (int g = 0; g < hmi::NUM_GUNS; ++g) {            // empty patterns, like the PC GUI
+            st.pattern[g] = hmi::GunPattern{};
+            app::send(protocol::cmdSetPattern(g + 1, st.pattern[g]));
+        }
+        st.revision++;
+        app::send(protocol::cmdSaveProgram(0, name));
+        return true;
+    });
+}
+
+void programRename() {
+    if (needAdmin()) return;
+    const hmi::State& st = app::state();
+    if (st.active_program <= 0) return;
+    textInput("שינוי שם התוכנית הפעילה", st.programName(), [](const std::string& name, std::string& why) {
+        int other = programIdByName(name);
+        int id = app::state().active_program;
+        if (other == id) return true;                         // unchanged
+        if (other) { why = "כבר יש תוכנית בשם הזה"; return false; }
+        app::send(protocol::cmdRenameProgram(id, name));
+        return true;
+    });
+}
+
+static void doDeleteProgram(void*) { app::send(protocol::cmdDeleteProgram(app::state().active_program)); }
+void programDelete() {
+    if (needAdmin()) return;
+    const hmi::State& st = app::state();
+    if (st.active_program <= 0) return;
+    if (st.programs.size() <= 1) {
+        confirm("זו התוכנית היחידה — אי אפשר למחוק אותה.", "הבנתי", col::grey(), nullptr, nullptr);
+        return;
+    }
+    static char q[160];
+    snprintf(q, sizeof(q), "למחוק את התוכנית \"%s\"?\nאחריה תיטען תוכנית אחרת.", st.programName());
+    confirm(q, "מחק", col::red(), doDeleteProgram, nullptr);
+}
+
+static void onProgSaveAs(lv_event_t*) { programSaveAs(); }
+static void onProgNew(lv_event_t*) { programNew(); }
+static void onProgRename(lv_event_t*) { programRename(); }
+static void onProgDelete(lv_event_t*) { programDelete(); }
+
+// ----------------------------------------------------------------------------- programs tab
+static int s_pendingProgram = -1;
+static void doLoadProgram(void*) {
+    if (s_pendingProgram >= 0) app::send(protocol::cmdLoadProgram(s_pendingProgram));
+}
+
+static void onProgram(lv_event_t* e) {
+    int id = (int)(intptr_t)lv_event_get_user_data(e);
+    const auto& st = app::state();
+    if (id == st.active_program) return;
+    const char* name = "";
+    for (const auto& p : st.programs) if (p.id == id) name = p.name.c_str();
+    static char q[200];
+    snprintf(q, sizeof(q), "לטעון את התוכנית \"%s\"?", name);
+    s_pendingProgram = id;
+    confirm(q, "טען", col::accent(), doLoadProgram, nullptr);
+}
+
+static void buildPrograms(lv_obj_t* tab) {
+    rowFlex(tab, LV_FLEX_ALIGN_START, GAP);
+    w.progList = box(tab, 600, BODY_H - 2 * GAP, col::panel());
+    lv_obj_add_flag(w.progList, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_pad_all(w.progList, 10, 0);
+    colFlex(w.progList, LV_FLEX_ALIGN_START, 8);
+
+    lv_obj_t* side = box(tab, W - 600 - 3 * GAP, BODY_H - 2 * GAP, col::panel());
+    lv_obj_set_style_pad_all(side, 18, 0);
+    colFlex(side, LV_FLEX_ALIGN_START, 12);
+    label(side, &font_he_20, col::muted(), "תוכנית פעילה");
+    w.progCurrent = label(side, &font_he_bold_34, col::text(), "");
+    lv_label_set_long_mode(w.progCurrent, LV_LABEL_LONG_WRAP);
+    lv_obj_set_width(w.progCurrent, lv_pct(100));
+    lv_obj_t* note = label(side, &font_he_20, col::muted(), "לחיצה על תוכנית ברשימה טוענת אותה.");
+    lv_label_set_long_mode(note, LV_LABEL_LONG_WRAP);
+    lv_obj_set_width(note, lv_pct(100));
+    lv_obj_t* sp = box(side, 10, 10, col::panel(), 0);
+    lv_obj_set_flex_grow(sp, 1);
+    const int bw = W - 600 - 3 * GAP - 36;
+    w.progBtn[0] = button(side, bw, 56, col::panel2(), LV_SYMBOL_SAVE " שמירה בשם", &font_he_bold_26, onProgSaveAs, nullptr);
+    w.progBtn[1] = button(side, bw, 56, col::panel2(), LV_SYMBOL_PLUS " תוכנית חדשה", &font_he_bold_26, onProgNew, nullptr);
+    w.progBtn[2] = button(side, bw, 56, col::panel2(), LV_SYMBOL_EDIT " שינוי שם", &font_he_bold_26, onProgRename, nullptr);
+    w.progBtn[3] = button(side, bw, 56, col::red(), LV_SYMBOL_TRASH " מחיקה", &font_he_bold_26, onProgDelete, nullptr);
+}
+
+static void fillPrograms() {
+    const auto& st = app::state();
+    std::string sig = std::to_string(st.active_program);
+    for (const auto& p : st.programs) sig += "|" + std::to_string(p.id) + ":" + p.name;
+    if (sig == s_progSig) return;
+    s_progSig = sig;
+    lv_obj_clean(w.progList);
+    for (const auto& p : st.programs) {
+        bool cur = (p.id == st.active_program);
+        char t[80];
+        snprintf(t, sizeof(t), "%s%s", cur ? LV_SYMBOL_OK "  " : "", p.name.c_str());
+        lv_obj_t* b = button(w.progList, lv_pct(100), 70, cur ? col::accent() : col::panel2(), t,
+                             &font_he_bold_26, onProgram, (void*)(intptr_t)p.id);
+        lv_obj_t* l = lv_obj_get_child(b, 0);
+        lv_obj_align(l, LV_ALIGN_RIGHT_MID, -10, 0);
+    }
+    if (st.programs.empty())
+        label(w.progList, &font_he_26, col::muted(), "אין תוכניות");
+}
+
 // ----------------------------------------------------------------------------- navigation
 static void onNav(lv_event_t* e) { showTab((Tab)(intptr_t)lv_event_get_user_data(e)); }
 
@@ -1140,6 +1335,7 @@ void refresh() {
 
     // programs
     lv_label_set_text(w.progCurrent, link ? st.programName() : "—");
+    for (auto* b : w.progBtn) setEnabled(b, link);
     fillPrograms();
 
     fillPatterns();

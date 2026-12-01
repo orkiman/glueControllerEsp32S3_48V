@@ -18,5 +18,9 @@ void closeModal();
 void openPatternEditor(int gun);           // 0-based, -1 = back to the overview
 void editSetting(int id);                 // settings row index, opens its editor
 void editPatternValue(int segment, int field);   // field 0 start, 1 end, 2 spacing
+void programSaveAs();
+void programNew();
+void programRename();
+void programDelete();
 
 } // namespace ui

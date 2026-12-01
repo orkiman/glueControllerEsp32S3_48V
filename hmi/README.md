@@ -46,8 +46,13 @@ Editing (admin; a tap without admin asks for the password):
 - The screen updates its own copy at once; if the controller rejects a
   value it re-sends the old one (see 7.1f) and the screen shows why.
 
-Still to do: program save-as / rename / delete (needs a Hebrew keyboard),
-the ESP32-P4 platform port.
+- Programs: save as (asks before overwriting a name), new (empty
+  patterns, current settings, like the PC GUI), rename, delete (not the
+  last one).  On-screen keyboard: Hebrew in the physical Israeli layout,
+  digits / signs, Latin.  Names are limited to the controller's 31 bytes
+  (about 15 Hebrew letters) without cutting a letter.
+
+Still to do: the ESP32-P4 platform port.
 
 ## Simulator
 
