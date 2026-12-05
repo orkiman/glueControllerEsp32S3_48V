@@ -39,7 +39,7 @@ from cadquery import exporters
 # ------------------------------------------------------------------ plates and grooves
 W, D = 280.0, 262.0         # floor footprint (fits the Bambu H2C: 330 x 320)
 WT = 4.0                    # every wall / panel plate
-CL = 0.2                    # clearance per side in a groove -> groove width 4.4 (tune with fit_*)
+CL = 0.1                    # clearance per side in a groove -> groove width 4.2 (tune with fit_grooves)
 GW = WT + 2 * CL
 RW = 3.0                    # rail and rib thickness
 GD = 12.0                   # floor / lid groove depth
@@ -384,7 +384,20 @@ def make_fit_tests(parts):
     rail = parts["floor"].intersect(box(-1, 25, y - 20, y + 20, -1, FT + GD + 1))
     wall = parts["wall_left"].intersect(box(-1, 20, y - 20, y + 20, FT, FT + 30))
     rear = parts["rear_wall"].intersect(box(20, 130, YR0 - 1, YR1 + 1, FT, 140))
-    return {"fit_rail": rail, "fit_wall": wall, "fit_rear": rear}
+    return {"fit_rail": rail, "fit_wall": wall, "fit_rear": rear, "fit_grooves": make_groove_gauge()}
+
+
+def make_groove_gauge():
+    """Block with grooves 4.1 / 4.2 / 4.3 / 4.4 mm wide, 12 deep, width engraved next to each:
+    push a printed 4 mm plate (fit_wall) into each and pick the snug one -> CL = (width - 4) / 2."""
+    widths = (4.1, 4.2, 4.3, 4.4)
+    g = box(0, 70, 0, 26, 0, FT + GD)
+    for i, wd in enumerate(widths):
+        x = 9 + i * 16
+        g = g.cut(box(x - wd / 2, x + wd / 2, -1, 27, FT, FT + GD + 1))
+        g = g.cut(cq.Workplane(cq.Plane(origin=(x + 5.5, 13, FT + GD), xDir=(0, 1, 0), normal=(0, 0, 1)))
+                  .text(f"{wd:.1f}", 4.0, -0.6, combine=False))
+    return g
 
 
 # ------------------------------------------------------------------ print orientation

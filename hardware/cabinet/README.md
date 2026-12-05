@@ -14,7 +14,7 @@ Nothing has been printed or test-fitted yet.
 Table-top box for a standing operator, 280 x 262 x 178 mm, built from flat
 plates that are printed lying flat and slot into grooves:
 
-- floor: plate with raised rails forming 4.4 mm grooves (12 mm deep) for
+- floor: plate with raised rails forming 4.2 mm grooves (12 mm deep) for
   both side walls, the rear wall and the tilted front panel; all internal
   parts mount on it;
 - side walls: on the inside, ribs form channels for the rear wall and the
@@ -28,12 +28,13 @@ rail, the wall and a boss on the inner rail into a captive M3 nut, so they
 work in shear.  Floor: the nut drops into a slot from above.  Lid: the nut
 slides in from the side so it cannot fall out when the lid is fitted.  (A
 heat-set insert there could not be pressed in: its pocket would face the
-4.4 mm groove.)  Inserts are used only where they go in from above: board
+4.2 mm groove.)  Inserts are used only where they go in from above: board
 standoffs, DIN-rail bosses, strap post.  2 per side wall at the floor, 2 per side wall at
 the lid.  The rear wall and the front panel are captured on all four edges
 and need no screws.
 
 The model checks that no printed part touches another or a purchased part.
-Print the `fit_*` pieces first and tune `CL` (groove clearance).  Details,
+Print the `fit_*` pieces first and tune `CL` (groove clearance, 0.1 per
+side now) with the `fit_grooves` gauge (4.1 / 4.2 / 4.3 / 4.4 mm).  Details,
 masses, settings and assembly: `docs/cabinet/print-order.md`.  Safety and
 strength notes: `docs/cabinet/safety.md`.

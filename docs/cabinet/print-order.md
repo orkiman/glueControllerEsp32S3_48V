@@ -28,6 +28,7 @@ lying in their print orientation.
 | `cabinet_psu_spacer` | 10 mm frame between the two supplies | 97 x 104 x 10 | 30 cm3 | 32 g | Flat |
 | `cabinet_psu_strap` | Bar that clamps the supply stack | 115 x 10 x 4 | 5 cm3 | 5 g | Flat |
 | `cabinet_fit_rail`, `cabinet_fit_wall` | Fit test: a 40 mm piece of the floor groove with one nut boss, and the matching piece of wall | 25 x 40 x 16 / 30 x 40 x 4 | 13 cm3 | 15 g | As exported |
+| `cabinet_fit_grooves` | Groove gauge: grooves 4.1 / 4.2 / 4.3 / 4.4 mm, width engraved | 70 x 26 x 16 | 24 cm3 | 25 g | As exported |
 | `cabinet_fit_rear` | Fit test: piece of the rear wall with one M16 hole, the mains inlet and the USB hole | 110 x 136 x 4 | 46 cm3 | 50 g | As exported |
 
 Total about 1.3 kg for the cabinet, plus the test pieces and waste: order
@@ -66,7 +67,7 @@ Lab H2C build volume (330 x 320 x 325 mm).
 | Neutrik NAUSB-W USB feed-through | 24 mm "D" hole, M3 screw holes 19 x 24 mm | Taken from a distributor listing, not checked on the Neutrik datasheet |
 | M3 heat-set inserts (M3 x L6 x OD5) | Pockets 4.4 mm diameter, 7 mm deep | Depends on the insert's knurl; check on one board standoff |
 | Captive M3 nuts | Slot 5.8 x 2.7 mm | Check on `cabinet_fit_rail`: the nut drops in and lines up with the hole |
-| Groove fit | Plates 4.0 mm, grooves 4.4 mm (`CL` = 0.2 per side) | Depends on the printer and the material; check `cabinet_fit_wall` in `cabinet_fit_rail`: it should slide in by hand without play.  Change `CL` and re-run |
+| Groove fit | Plates 4.0 mm, grooves 4.2 mm (`CL` = 0.1 per side) | Depends on the printer and the material.  `cabinet_fit_grooves` has grooves of 4.1 / 4.2 / 4.3 / 4.4 mm: push `cabinet_fit_wall` into each, pick the one that slides in by hand without play, set `CL` = (width - 4) / 2 and re-run.  Turn on elephant-foot compensation in the slicer, or the bottom of the grooves comes out narrower |
 | DIN rail parts (fuse terminals, feed-through terminals, PE, end stops, DDR-30G-5) | Envelope 151 x 60 x 60 mm on a 155 mm rail | Measure the real terminals: total width on the rail and height |
 | Amphenol C091A M16 sockets | 18 mm hole with a 2.8 mm key slot to 19.1 mm, rear wall 4 mm (allowed 1-5) | From the Amphenol drawing; confirm with one socket |
 
@@ -75,9 +76,10 @@ The parameters for all of these are constants at the top of
 
 ## 5. Recommended way to order
 
-1. Print the three fit-test pieces (`cabinet_fit_rail`, `cabinet_fit_wall`,
-   `cabinet_fit_rear`, about 2 hours together).  Check the groove fit, one
-   insert, one M16 socket, the mains inlet and the USB feed-through.
+1. Print the fit-test pieces (`cabinet_fit_grooves`, `cabinet_fit_rail`,
+   `cabinet_fit_wall`, `cabinet_fit_rear`, about 2-3 hours together).
+   Pick the groove width, check a nut in its slot, one M16 socket, the
+   mains inlet and the USB feed-through.
    Adjust the constants and re-run the model.
 2. Print the full set at home on the Bambu H2C, one plate at a time.
    Assemble with the real parts.
