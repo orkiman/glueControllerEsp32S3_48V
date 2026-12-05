@@ -234,3 +234,5 @@ rear wall and front panel slide into channels on the side walls; 8 screws,
 horizontal through the groove rails into inserts (shear, not pull-out).
 No diagonal braces.  Perspex / polycarbonate side walls kept as an option
 (groove width is a parameter).  Box draft 3: 280 x 262 x 178 mm.
+
+Fix 2026-12-05 (owner's catch): the wall-joint inserts could not be pressed in (pocket faced the 4.4 mm groove).  Wall joints now use captive M3 nuts: floor slots open from above, lid slots open from the side.

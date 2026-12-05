@@ -15,9 +15,12 @@ printed lying flat (strongest direction, accurate holes, smooth outside):
   front panel with the touch screen; slides down the tilted channels
   lid         plate with rails underneath, the floor's mirror image
 
-Only 8 screws, all horizontal from the outside: through the outer rail,
-through the wall, into a heat-set insert in a boss on the inner rail - so the
-screws work in shear.  2 per side wall into the floor, 2 per side wall into
+Only 8 screws (M3 x 16), all horizontal from the outside: through the outer
+rail, through the wall, through a boss on the inner rail into a captive M3
+nut - so the screws work in shear.  Floor bosses: the nut drops into a slot
+from above.  Lid bosses (the lid is upside down while printing and right
+way up when fitted): the nut slides in from the side, so it cannot fall
+out.  2 per side wall into the floor, 2 per side wall into
 the lid.  The rear wall and front panel need no screws: they are captured on
 all four edges.  Service: 4 lid screws out, lid off, then the rear wall or
 the front panel lifts straight out.
@@ -54,10 +57,14 @@ YR0 = YR1 - WT                              # rear wall inner face
 Z_WALL_TOP = ZL - CL
 Z_RIB0, Z_RIB1 = FT + GD + CL, ZL - GD - CL  # side-wall ribs stay clear of the floor / lid rails
 
-# M3 x L6 x OD5 heat-set inserts (bought): pocket and bosses
+# M3 x L6 x OD5 heat-set inserts (bought): vertical pockets, pressed in from above
 INSERT_D, INSERT_DEPTH = 4.4, 7.0
 SCREW_D, WALL_HOLE_D = 3.4, 3.6
+# wall joints: captive M3 hex nuts (5.5 across flats, 6.35 across corners, 2.4 thick)
 BOSS_L, BOSS_W = 9.0, 12.0                  # boss on the inner rail: depth into the box, length
+NUT_AF, NUT_AC, NUT_T = 5.5, 6.35, 2.4
+NUT_SLOT_W, NUT_SLOT_T = NUT_AF + 0.3, NUT_T + 0.3
+NUT_WEB = 3.0                               # plastic between the wall-side face of the boss and the nut
 FLOOR_SCREW_Y = (55.0, D - 45.0)
 LID_SCREW_Y = (95.0, D - 45.0)
 
@@ -189,18 +196,28 @@ def side_rails(z0, z1, y_inner0):
     return r.intersect(behind_front())
 
 
-def screw_joints(part, ys, z0, z1):
-    """Bosses with insert pockets on the inner rails and clearance holes in the outer rails."""
+def screw_joints(part, ys, z0, z1, nut_from_top):
+    """Bosses on the inner rails with a captive-nut slot, clearance holes through rails and bosses."""
     zc = (z0 + z1) / 2
     for y in ys:
         for left in (True, False):
-            if left:    # boss and insert pocket open towards the wall; hole through the outer rail
-                bx0, bx1, px0, hx0, hx1 = XI0 + CL, XI0 + CL + BOSS_L, XI0 + CL, -1, RW + 0.1
+            if left:
+                bx0, bx1 = XI0 + CL, XI0 + CL + BOSS_L
+                nx0 = bx0 + NUT_WEB
             else:
-                bx0, bx1, px0, hx0, hx1 = XI1 - CL - BOSS_L, XI1 - CL, XI1 - CL - INSERT_DEPTH, W - RW - 0.1, W + 1
+                bx0, bx1 = XI1 - CL - BOSS_L, XI1 - CL
+                nx0 = bx1 - NUT_WEB - NUT_SLOT_T
             part = part.union(box(bx0, bx1, y - BOSS_W / 2, y + BOSS_W / 2, z0, z1))
-            part = part.cut(xcyl(y, zc, INSERT_D, px0, px0 + INSERT_DEPTH))
-            part = part.cut(xcyl(y, zc, SCREW_D, hx0, hx1))
+            part = part.cut(xcyl(y, zc, SCREW_D, -1, W + 1).intersect(
+                box(-1, bx1 + 0.1, -1, D + 1, -1, 300) if left else box(bx0 - 0.1, W + 1, -1, D + 1, -1, 300)))
+            if nut_from_top:
+                # flats against the slot sides, a corner points down: the nut centres itself on the hole
+                part = part.cut(box(nx0, nx0 + NUT_SLOT_T, y - NUT_SLOT_W / 2, y + NUT_SLOT_W / 2,
+                                    zc - NUT_AC / 2 - 0.1, z1 + 1))
+            else:
+                # slot open towards -y; the nut slides in until it stops at the hole
+                part = part.cut(box(nx0, nx0 + NUT_SLOT_T, y - BOSS_W / 2 - 1, y + NUT_AC / 2 + 0.1,
+                                    zc - NUT_SLOT_W / 2, zc + NUT_SLOT_W / 2))
     return part
 
 
@@ -217,7 +234,7 @@ def make_floor():
     f = box(0, W, 0, D, 0, FT)
     f = f.union(side_rails(FT, FT + GD, y_inner0=y_panel(FT + GD) + (WT + CL + RW) / COS + 0.5))
     f = f.union(front_rails(FT, FT + GD))
-    f = screw_joints(f, FLOOR_SCREW_Y, FT, FT + GD)
+    f = screw_joints(f, FLOOR_SCREW_Y, FT, FT + GD, nut_from_top=True)
 
     # supply stack: locating ribs for the lower supply, strap post
     px1, py1 = PSU_X0 + PSU_W, PSU_Y0 + PSU_L
@@ -245,7 +262,7 @@ def make_lid():
     l = box(0, W, 0, D, ZL, ZL + LT).intersect(behind_front())
     l = l.union(side_rails(ZL - GD, ZL, y_inner0=y_panel(ZL) + (WT + CL + RW) / COS + 0.5))
     l = l.union(front_rails(ZL - GD, ZL))
-    return screw_joints(l, LID_SCREW_Y, ZL - GD, ZL)
+    return screw_joints(l, LID_SCREW_Y, ZL - GD, ZL, nut_from_top=False)
 
 
 def make_side_wall(left=True):
@@ -362,7 +379,7 @@ def make_parts():
 
 
 def make_fit_tests(parts):
-    """Small pieces to print first: groove + insert boss, wall with a screw hole, rear-wall sockets."""
+    """Small pieces to print first: groove + nut boss, wall with a screw hole, rear-wall sockets."""
     y = FLOOR_SCREW_Y[0]
     rail = parts["floor"].intersect(box(-1, 25, y - 20, y + 20, -1, FT + GD + 1))
     wall = parts["wall_left"].intersect(box(-1, 20, y - 20, y + 20, FT, FT + 30))

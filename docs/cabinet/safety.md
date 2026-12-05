@@ -37,7 +37,7 @@ building it.
 - Plates sit in 12 mm deep grooves on all captured edges; the rear wall and
   front panel act as shear panels, so no diagonal braces are needed.
 - The 8 joint screws are horizontal and work in shear: outer rail, wall,
-  insert in a 9 x 12 mm boss on the inner rail.
+  9 x 12 mm boss on the inner rail, captive M3 nut.
 - Wall thinned to 3 mm only around the mains inlet.
 - Print with 4-5 walls, 25-30 % gyroid infill, 5 top and bottom layers:
   the plates come out practically solid.

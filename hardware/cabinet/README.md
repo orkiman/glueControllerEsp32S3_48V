@@ -23,9 +23,13 @@ plates that are printed lying flat and slot into grooves:
   those channels into the floor grooves;
 - lid: the floor's mirror image, its grooves take the top edges.
 
-8 screws in total, horizontal from the outside: through the outer rail and
-the wall into an M3 x L6 x OD5 heat-set insert in a boss on the inner rail,
-so they work in shear.  2 per side wall at the floor, 2 per side wall at
+8 screws (M3 x 16) in total, horizontal from the outside: through the outer
+rail, the wall and a boss on the inner rail into a captive M3 nut, so they
+work in shear.  Floor: the nut drops into a slot from above.  Lid: the nut
+slides in from the side so it cannot fall out when the lid is fitted.  (A
+heat-set insert there could not be pressed in: its pocket would face the
+4.4 mm groove.)  Inserts are used only where they go in from above: board
+standoffs, DIN-rail bosses, strap post.  2 per side wall at the floor, 2 per side wall at
 the lid.  The rear wall and the front panel are captured on all four edges
 and need no screws.
 

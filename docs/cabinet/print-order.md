@@ -10,7 +10,7 @@ from a service before the checks in section 4 are done on the real parts.
 Draft 3 is built from flat plates, each printed lying flat (the strong
 direction for a wall, round accurate holes, smooth outside face), that
 slot into grooves.  8 screws hold everything, all horizontal from the
-outside through the groove rails (see section 6).
+outside through the groove rails into captive M3 nuts (see section 6).
 
 ## 1. Parts to print
 
@@ -20,14 +20,14 @@ lying in their print orientation.
 
 | File (STL for slicing, STEP for services) | Part | Size as printed (mm) | Volume | Mass (approx.) | On the bed |
 | ----------------------------------------- | ---- | -------------------- | ------ | -------------- | ---------- |
-| `cabinet_floor` | Floor plate with the groove rails, 4 screw bosses, supply ribs and strap post, board standoffs, DIN-rail bosses | 280 x 262 x 75 | 384 cm3 | 410 g | Plate down |
+| `cabinet_floor` | Floor plate with the groove rails, 4 nut bosses, supply ribs and strap post, board standoffs, DIN-rail bosses | 280 x 262 x 75 | 384 cm3 | 410 g | Plate down |
 | `cabinet_wall_left`, `cabinet_wall_right` | Side walls with the channel ribs for the rear wall and the front panel, screw holes, vents (left: strap slot) | 170 x 259 x 12 | 167 cm3 each | 180 g each | Outside face down, ribs up |
 | `cabinet_rear_wall` | Rear wall: 6 M16 sockets, mains inlet, USB, labels | 265 x 170 x 4 | 161 cm3 | 175 g | Outside face down |
 | `cabinet_front_panel` | Front panel: screen window, 4 screen standoffs | 265 x 177 x 11 | 57 cm3 | 60 g | Outside face down, standoffs up |
-| `cabinet_lid` | Lid with the groove rails and 4 screw bosses | 280 x 220 x 16 | 314 cm3 | 335 g | Top face down, rails up |
+| `cabinet_lid` | Lid with the groove rails and 4 nut bosses | 280 x 220 x 16 | 314 cm3 | 335 g | Top face down, rails up |
 | `cabinet_psu_spacer` | 10 mm frame between the two supplies | 97 x 104 x 10 | 30 cm3 | 32 g | Flat |
 | `cabinet_psu_strap` | Bar that clamps the supply stack | 115 x 10 x 4 | 5 cm3 | 5 g | Flat |
-| `cabinet_fit_rail`, `cabinet_fit_wall` | Fit test: a 40 mm piece of the floor groove with one insert boss, and the matching piece of wall | 25 x 40 x 16 / 30 x 40 x 4 | 13 cm3 | 15 g | As exported |
+| `cabinet_fit_rail`, `cabinet_fit_wall` | Fit test: a 40 mm piece of the floor groove with one nut boss, and the matching piece of wall | 25 x 40 x 16 / 30 x 40 x 4 | 13 cm3 | 15 g | As exported |
 | `cabinet_fit_rear` | Fit test: piece of the rear wall with one M16 hole, the mains inlet and the USB hole | 110 x 136 x 4 | 46 cm3 | 50 g | As exported |
 
 Total about 1.3 kg for the cabinet, plus the test pieces and waste: order
@@ -52,10 +52,10 @@ Lab H2C build volume (330 x 320 x 325 mm).
 - 0.2 mm layers, 0.4 mm nozzle.
 - Closed chamber (H2C) for ASA / ABS; brim on the floor and the lid against
   corner lift.
-- Heat-set inserts: M3 x L6 x OD5, pressed in with a soldering iron after
-  printing: 4 in the floor's side bosses and 4 in the lid's (horizontal,
-  from the wall side), 4 in the board standoffs, 2 in the DIN-rail bosses,
-  1 in the strap post - 15 in total.
+- Heat-set inserts: M3 x L6 x OD5, pressed in from above with a soldering
+  iron after printing: 4 in the board standoffs, 2 in the DIN-rail bosses,
+  1 in the strap post - 7 in total.
+- Wall joints: 8 captive M3 hex nuts, no heat needed (see section 6).
 
 ## 4. Check on the real parts before the final print
 
@@ -64,7 +64,8 @@ Lab H2C build volume (330 x 320 x 325 mm).
 | Bulgin BZV01/Z0000/10 mains inlet | Cut-out 34.4 x 70.1 mm (catalogue minimum); wall thinned to `IEC_PANEL_T` = 3.0 mm around it | Snap-in inlets are made for one panel thickness, and which thickness the "/10" suffix means is not known yet.  Measure the gap of the snap latches and set `IEC_PANEL_T` |
 | Screen (Elecrow CrowPanel Advanced 10.1) | Holes 241 x 141 mm (from the maker's STEP model), window = glass 235 x 143 minus a 1.5 mm lip, glass-to-PCB 6.8 mm | Measure on the real board: hole positions, glass outline, where the active area sits in the glass, and the position of its connectors |
 | Neutrik NAUSB-W USB feed-through | 24 mm "D" hole, M3 screw holes 19 x 24 mm | Taken from a distributor listing, not checked on the Neutrik datasheet |
-| M3 heat-set inserts (M3 x L6 x OD5) | Pockets 4.4 mm diameter, 7 mm deep | Depends on the insert's knurl; check on `cabinet_fit_rail` |
+| M3 heat-set inserts (M3 x L6 x OD5) | Pockets 4.4 mm diameter, 7 mm deep | Depends on the insert's knurl; check on one board standoff |
+| Captive M3 nuts | Slot 5.8 x 2.7 mm | Check on `cabinet_fit_rail`: the nut drops in and lines up with the hole |
 | Groove fit | Plates 4.0 mm, grooves 4.4 mm (`CL` = 0.2 per side) | Depends on the printer and the material; check `cabinet_fit_wall` in `cabinet_fit_rail`: it should slide in by hand without play.  Change `CL` and re-run |
 | DIN rail parts (fuse terminals, feed-through terminals, PE, end stops, DDR-30G-5) | Envelope 151 x 60 x 60 mm on a 155 mm rail | Measure the real terminals: total width on the rail and height |
 | Amphenol C091A M16 sockets | 18 mm hole with a 2.8 mm key slot to 19.1 mm, rear wall 4 mm (allowed 1-5) | From the Amphenol drawing; confirm with one socket |
@@ -88,21 +89,23 @@ The parameters for all of these are constants at the top of
 
 ## 6. Assembly
 
-Screws: 8 x M3 x 12 pan head for the cabinet joints; M3 x 6 for the
+Screws: 8 x M3 x 16 pan head and 8 x M3 hex nuts for the cabinet joints; M3 x 6 for the
 controller board, M3 x 8 for the DIN rail, M3 x 10 for the strap, 4
 self-tapping M3 x 8 for the screen.
 
-1. Press the inserts in.  Mount the supplies, strap, board and DIN rail on
-   the floor and wire them.
-2. Drop the side walls into the floor's side grooves.  2 screws per side,
-   horizontal from the outside, through the floor's outer rail and the
-   wall into the insert in the inner rail.
+1. Press the 7 inserts in (from above).  Mount the supplies, strap, board
+   and DIN rail on the floor and wire them.
+2. Drop an M3 nut into each of the floor's 4 nut slots (from above).
+   Drop the side walls into the floor's side grooves.  2 screws per side,
+   horizontal from the outside, through the floor's outer rail, the wall
+   and the boss into the nut.
 3. Slide the rear wall (sockets already mounted and wired) down the
    side-wall channels into the floor's rear groove.
 4. Slide the front panel (screen mounted) down the tilted channels into the
    floor's front groove.
-5. Put the lid on: its grooves take the top edges of all four walls.
-   2 screws per side.
+5. Slide an M3 nut into each of the lid's 4 nut slots (from the side; they
+   cannot fall out).  Put the lid on: its grooves take the top edges of all
+   four walls.  2 screws per side.
 
 Service: 4 lid screws out, lid off; the rear wall or the front panel lifts
 straight out without touching anything else.

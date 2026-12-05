@@ -45,9 +45,10 @@ the hole in the box is set to the one that arrives.
 | Item | Qty | Notes |
 | ---- | --- | ----- |
 | Elecrow CrowPanel Advanced 10.1 (ESP32-P4), without camera | 1 | Elecrow cart, DDP Economy Express |
-| M3 brass heat-set inserts, length 5-6 mm | 50 | 17 used.  Send the outer diameter so the pockets can be set |
+| M3 brass heat-set inserts, length 5-6 mm | 50 | Bought (M3 x L6 x OD5); 7 used in draft 3 |
 | M3 screws, stainless, hex socket, 6-16 mm assortment, with washers | 1 kit | Lid, front panel, board, rail, strap |
 | Thread-forming screws for plastic, M3 x 8 (or 2.9 x 8) | 4 | Screen PCB into the panel standoffs |
+| M3 hex nuts + M3 x 16 pan-head screws | 8 + 8 (and spares) | Cabinet wall joints (draft 3): screw from the outside into a captive nut.  Often in the M3 screw kit |
 | Mains wire H05V-K 0.75 mm2: brown, blue, green-yellow | 1 m each | Inlet to the two supplies |
 | Wire 0.75 mm2 red and black (or blue) | 2 m each | 24 V / 48 V |
 | Wire 0.5 mm2, two or three colours | 3 m each | Guns, eye, encoder (the M16 solder cups take max 0.5 mm2) |
