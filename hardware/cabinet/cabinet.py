@@ -111,13 +111,21 @@ PSU_Y0 = PSU_Y0_UP + PSU_STAGGER            # lower supply (24 V stage), on the 
 PCB_W, PCB_D = 118.7, 93.0
 PCB_X0, PCB_Y0, PCB_STANDOFF = 133.0, 56.0, 8.0
 PCB_HOLES = [(6.0, 5.0), (113.7, 5.0), (24.5, 88.5), (94.7, 88.5)]   # KiCad, y down
+# ESP32-S3-DevKitC-1 on its socket headers (J1 / J3 in the KiCad file, measured from the outline's
+# top-left corner): the headers run from y 1.66 (pin 1, antenna end) to y 55.0 (pin 22, USB end).
+# The two USB-C connectors therefore point towards the FRONT of the cabinet.
+DEVKIT_X0, DEVKIT_X1 = 66.2, 91.6           # board edges (25.4 wide, centred on the headers)
+DEVKIT_Y0, DEVKIT_Y1 = -2.3, 62.5           # antenna end .. USB end (KiCad y), VERIFY on the board
+DEVKIT_Z0 = 8.5                             # female headers: DevKit PCB bottom above the controller PCB
+USB_PLUG_DX = 7.0                           # USB-C connectors at +-7 mm from the DevKit centre, VERIFY
+USB_PLUG_L, USB_PLUG_W, USB_PLUG_H = 30.0, 12.0, 8.0   # straight USB-C plug with strain relief
 
 POST_X, POST_Y, POST_SX, POST_SY = PSU_X0 + PSU_W + 5.5, 106.0, 10.0, 12.0   # PSU strap post
 STACK_TOP = FT + 2 * PSU_H + PSU_GAP
 STRAP_T = 4.0
 
 # 35 mm DIN rail: fuse terminals, 0 V / +24 V / PE terminals, R1, DDR-30G-5 (35 mm)
-RAIL_X0, RAIL_LEN, RAIL_Y = 112.0, 155.0, 180.0
+RAIL_X0, RAIL_LEN, RAIL_Y = 110.0, 155.0, 184.0     # clear of the DevKit's antenna end
 RAIL_BOSS_X = (RAIL_X0 + 10.0, RAIL_X0 + 135.0)   # 125 mm apart: rail slots are on a 25 mm pitch
 RAIL_BOSS_H = 5.0
 TERMINAL_LEN, TERMINAL_H = 60.0, 60.0       # envelope of the parts on the rail
@@ -364,7 +372,11 @@ def dummies():
         out.append(box(PSU_X0, PSU_X0 + PSU_W, y0, y0 + PSU_L, z0, z0 + PSU_H))
     z = FT + PCB_STANDOFF
     out.append(box(PCB_X0, PCB_X0 + PCB_W, PCB_Y0, PCB_Y0 + PCB_D, z, z + 1.6))
-    out.append(box(PCB_X0 + 62, PCB_X0 + 92, PCB_Y0 + 20, PCB_Y0 + 88, z + 1.6, z + 22))   # DevKit
+    # DevKit: KiCad y runs towards the front of the cabinet (model y = PCB_Y0 + PCB_D - y)
+    kz = z + 1.6 + DEVKIT_Z0
+    out.append(box(PCB_X0 + DEVKIT_X0, PCB_X0 + DEVKIT_X1, PCB_Y0 + PCB_D - DEVKIT_Y1, PCB_Y0 + PCB_D - DEVKIT_Y0,
+                   kz, kz + 1.6 + 3.3))                                                   # DevKit
+    out.append(devkit_usb_plugs())
     for x0 in (PCB_X0 + 2, PCB_X0 + PCB_W - 10):                                            # terminals
         out.append(box(x0, x0 + 8, PCB_Y0 + 5, PCB_Y0 + 80, z + 1.6, z + 16))
     z = FT + RAIL_BOSS_H + 3
@@ -381,6 +393,26 @@ def dummies():
     out.append(pbox(W / 2 - SCR_PCB_W / 2, W / 2 + SCR_PCB_W / 2, SCR_V - SCR_PCB_H / 2, SCR_V + SCR_PCB_H / 2,
                     WT + GLASS_TO_PCB, WT + SCR_DEPTH))
     return out
+
+
+def devkit_usb_plugs():
+    """Envelope of two straight USB-C plugs in the DevKit (they leave towards the front)."""
+    z = FT + PCB_STANDOFF + 1.6 + DEVKIT_Z0 + 1.6
+    yf = PCB_Y0 + PCB_D - DEVKIT_Y1
+    xc = PCB_X0 + (DEVKIT_X0 + DEVKIT_X1) / 2
+    plugs = None
+    for dx in (-USB_PLUG_DX, USB_PLUG_DX):
+        b = box(xc + dx - USB_PLUG_W / 2, xc + dx + USB_PLUG_W / 2, yf - USB_PLUG_L, yf, z - 1, z - 1 + USB_PLUG_H)
+        plugs = b if plugs is None else plugs.union(b)
+    return plugs
+
+
+def screen_usb_plug():
+    """Envelope of a straight USB-C plug in the screen's OTG port (bottom edge, left as seen from the
+    front, 14.6 mm behind the glass in the maker's model); the plug leaves towards the rear."""
+    u0, u1 = W / 2 - 111.5, W / 2 - 77.5          # both USB-C ports (which one is OTG: VERIFY)
+    v0, v1 = SCR_V - 71.5, SCR_V - 65.3
+    return pbox(u0, u1, v0 - 1, v1 + 1, WT + SCR_DEPTH, WT + SCR_DEPTH + USB_PLUG_L)
 
 
 def make_parts():

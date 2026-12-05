@@ -55,9 +55,9 @@ the hole in the box is set to the one that arrives.
 | Ferrules 0.5 / 0.75 mm2 assortment, and a crimper if you have none | 1 kit | |
 | Heat-shrink sleeve assortment | 1 kit | Solder cups, diode and resistor legs |
 | Cable ties and stick-on tie mounts | 1 pack | Keep mains wires apart from the rest |
-| USB cable, A male to the DevKit's connector (micro-B or C - check), 30 cm | 1 | Inside the box |
+| USB cable, A male to the DevKit's connector (micro-B or C - check), 30 cm, right-angle (90 deg) plug on the DevKit end | 1 | DevKit "UART" port to the rear USB feed-through |
 | JST XH 2.54 4-pin cable, pre-crimped, 20-30 cm | 2 | Screen UART3-IN (power only); may come with the screen |
-| Short shielded USB cable, USB-C (screen OTG) to the DevKit's native USB connector, 30-50 cm | 1 | Screen to controller data link |
+| Short USB cable, USB-C (screen OTG port) to the DevKit's native USB connector, 20-30 cm, right-angle (90 deg) plug at the screen end | 1 | Screen to controller data link.  The screen's port is at the bottom left of the screen and faces the rear; a straight plug leaves only ~16 mm before the supplies |
 | USB A-B cable ("printer cable") | 1 | PC to the box, if you have none |
 | 10.1 inch screen protector film | 1 | Cut to size; replace when glue gets on it |
 | Rubber feet, stick-on | 4 | |

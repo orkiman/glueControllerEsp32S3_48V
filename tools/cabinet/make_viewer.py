@@ -57,11 +57,12 @@ def main():
         ("spacer", "מסגרת בין הספקים", "printed", "#b0793a", 1.0, P["psu_spacer"], (0, 0, 20)),
         ("panel", "פנל קדמי (מודפס)", "panel", "#5f6f7f", 1.0, P["front_panel"], (0, n.y * 70, n.z * 70)),
         ("psu", "2 ספקי Mean Well LRS-100-24", "parts", "#c9ced3", 0.55, compound(d[0:2]), (0, 0, 0)),
-        ("pcb", "כרטיס הבקרה + ESP32", "parts", "#2f9e5a", 0.6, compound(d[2:6]), (0, 0, 0)),
-        ("din", "פס DIN, נתיכים ומהדקים", "parts", "#d9a441", 0.45, compound(d[6:8]), (0, 0, 0)),
-        ("m16", "6 שקעי M16", "parts", "#cfd5da", 0.7, compound(d[8:14]), (0, 70, 0)),
-        ("iec", "שקע חשמל Bulgin", "parts", "#33363a", 0.7, d[14], (0, 70, 0)),
-        ("screen", "מסך CrowPanel 10.1", "panel", "#1c3d6e", 0.75, compound(d[15:17]), (0, n.y * 70, n.z * 70)),
+        ("pcb", "כרטיס הבקרה + ESP32", "parts", "#2f9e5a", 0.6, compound([d[2], d[3], d[5], d[6]]), (0, 0, 0)),
+        ("usb", "תקעי USB (ESP32 ומסך)", "parts", "#e07b39", 0.6, compound([d[4], cab.screen_usb_plug()]), (0, 0, 0)),
+        ("din", "פס DIN, נתיכים ומהדקים", "parts", "#d9a441", 0.45, compound(d[7:9]), (0, 0, 0)),
+        ("m16", "6 שקעי M16", "parts", "#cfd5da", 0.7, compound(d[9:15]), (0, 70, 0)),
+        ("iec", "שקע חשמל Bulgin", "parts", "#33363a", 0.7, d[15], (0, 70, 0)),
+        ("screen", "מסך CrowPanel 10.1", "panel", "#1c3d6e", 0.75, compound(d[16:18]), (0, n.y * 70, n.z * 70)),
     ]
     data = []
     for pid, name, group, color, op, wp, ex in parts:

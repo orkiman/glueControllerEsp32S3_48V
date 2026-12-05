@@ -35,7 +35,12 @@ standoffs, DIN-rail bosses, strap post.  2 per side wall at the floor, 2 per sid
 the lid.  The rear wall and the front panel are captured on all four edges
 and need no screws.
 
-The model checks that no printed part touches another or a purchased part.
+The model checks that no printed part touches another or a purchased part,
+including envelopes for straight USB-C plugs in the DevKit (its connectors
+face the front of the cabinet: about 25 mm free in front of the plugs before
+the back of the screen) and in the screen's OTG port (bottom left, facing
+the rear: about 16 mm free before the lower supply - use a right-angle
+plug there).
 Print the `fit_*` pieces first and tune `CL` (groove clearance, 0.1 per
 side now) with the `fit_grooves` gauge (4.1 / 4.2 / 4.3 / 4.4 mm).  Details,
 masses, settings and assembly: `docs/cabinet/print-order.md`.  Safety and
