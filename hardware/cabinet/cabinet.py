@@ -131,6 +131,13 @@ IEC_W, IEC_H = 34.4, 70.1    # Bulgin BZV01/Z0000/10, vertical, cut-out minimum
 IEC_X, IEC_Z = 45.0, 56.0
 IEC_PANEL_T = 3.0            # wall thinned to this around the inlet; VERIFY for the /10 version
 USB_X, USB_Z, USB_HOLE_D = 45.0, 117.0, 24.0   # Neutrik NAUSB-W, D type, screws 19 x 24, VERIFY
+# Stiffening rib on the inside of the rear wall, above the M16 row, so the wall does not bow when
+# plugs are pushed in or pulled out.  Kept clear of the socket bodies and their rear nuts (room for
+# pliers / a spanner and the wires), and of the mains inlet, which reaches down past it.
+M16_BODY_D = 20.0                           # socket body / nut envelope behind the wall
+REAR_RIB_GAP = 10.0                         # free space between the socket envelope and the rib
+REAR_RIB_T, REAR_RIB_D = 4.0, 10.0          # rib height (z) and how far it stands into the box
+REAR_RIB_Z0 = M16_Z + M16_BODY_D / 2 + REAR_RIB_GAP
 
 
 # ------------------------------------------------------------------ helpers
@@ -311,6 +318,10 @@ def make_rear_wall():
     r = r.cut(ycyl(USB_X, USB_Z, USB_HOLE_D, YR0 - 1, YR1 + 1))
     for sx, sz in ((-9.5, 12.0), (9.5, -12.0)):
         r = r.cut(ycyl(USB_X + sx, USB_Z + sz, 3.2, YR0 - 1, YR1 + 1))
+    # stiffening rib: from right of the mains inlet to just short of the right side-wall channel
+    rib_x0 = IEC_X + IEC_W / 2 + 4 + 4
+    rib_x1 = XI1 - CH - 0.5
+    r = r.union(box(rib_x0, rib_x1, YR0 - REAR_RIB_D, YR0 + 0.1, REAR_RIB_Z0, REAR_RIB_Z0 + REAR_RIB_T))
     labels = [(M16_X0 + i * M16_PITCH, M16_Z + 17, s) for i, s in enumerate(M16_LABELS)] + [(USB_X, USB_Z + 20, "USB")]
     for x, z, s in labels:
         plane = cq.Plane(origin=(x, YR1, z), xDir=(-1, 0, 0), normal=(0, 1, 0))
@@ -361,7 +372,7 @@ def dummies():
     out.append(box(RAIL_X0 + 2, RAIL_X0 + RAIL_LEN - 2, RAIL_Y - TERMINAL_LEN / 2, RAIL_Y + TERMINAL_LEN / 2,
                    z + 7.5, z + TERMINAL_H))                                                     # rail parts
     for i in range(6):                                                                          # M16 bodies
-        out.append(ycyl(M16_X0 + i * M16_PITCH, M16_Z, 20.0, YR0 - 28, YR0))
+        out.append(ycyl(M16_X0 + i * M16_PITCH, M16_Z, M16_BODY_D, YR0 - 28, YR0))
     out.append(box(IEC_X - IEC_W / 2, IEC_X + IEC_W / 2, YR1 - IEC_PANEL_T - 27.4, YR1 - IEC_PANEL_T,
                    IEC_Z - IEC_H / 2, IEC_Z + IEC_H / 2))                                        # mains inlet
     # screen: glass + LCD, PCB and a box for everything behind the PCB (conservative)
@@ -383,7 +394,7 @@ def make_fit_tests(parts):
     y = FLOOR_SCREW_Y[0]
     rail = parts["floor"].intersect(box(-1, 25, y - 20, y + 20, -1, FT + GD + 1))
     wall = parts["wall_left"].intersect(box(-1, 20, y - 20, y + 20, FT, FT + 30))
-    rear = parts["rear_wall"].intersect(box(20, 130, YR0 - 1, YR1 + 1, FT, 140))
+    rear = parts["rear_wall"].intersect(box(20, 130, YR0 - REAR_RIB_D - 1, YR1 + 1, FT, 140))
     return {"fit_rail": rail, "fit_wall": wall, "fit_rear": rear, "fit_grooves": make_groove_gauge()}
 
 

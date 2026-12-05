@@ -22,7 +22,7 @@ lying in their print orientation.
 | ----------------------------------------- | ---- | -------------------- | ------ | -------------- | ---------- |
 | `cabinet_floor` | Floor plate with the groove rails, 4 nut bosses, supply ribs and strap post, board standoffs, DIN-rail bosses | 280 x 262 x 75 | 384 cm3 | 410 g | Plate down |
 | `cabinet_wall_left`, `cabinet_wall_right` | Side walls with the channel ribs for the rear wall and the front panel, screw holes, vents (left: strap slot) | 170 x 259 x 12 | 167 cm3 each | 180 g each | Outside face down, ribs up |
-| `cabinet_rear_wall` | Rear wall: 6 M16 sockets, mains inlet, USB, labels | 265 x 170 x 4 | 161 cm3 | 175 g | Outside face down |
+| `cabinet_rear_wall` | Rear wall: 6 M16 sockets, mains inlet, USB, labels; stiffening rib inside above the sockets | 266 x 170 x 14 | 170 cm3 | 180 g | Outside face down, rib up |
 | `cabinet_front_panel` | Front panel: screen window, 4 screen standoffs | 265 x 177 x 11 | 57 cm3 | 60 g | Outside face down, standoffs up |
 | `cabinet_lid` | Lid with the groove rails and 4 nut bosses | 280 x 220 x 16 | 314 cm3 | 335 g | Top face down, rails up |
 | `cabinet_psu_spacer` | 10 mm frame between the two supplies | 97 x 104 x 10 | 30 cm3 | 32 g | Flat |

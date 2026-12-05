@@ -20,7 +20,9 @@ plates that are printed lying flat and slot into grooves:
 - side walls: on the inside, ribs form channels for the rear wall and the
   front panel;
 - rear wall (all sockets) and front panel (touch screen, 15 deg) slide down
-  those channels into the floor grooves;
+  those channels into the floor grooves; the rear wall has a 4 x 10 mm
+  rib inside, 10 mm above the socket bodies, so it does not bow when plugs
+  are pushed in or pulled out (it stops short of the mains inlet);
 - lid: the floor's mirror image, its grooves take the top edges.
 
 8 screws (M3 x 16) in total, horizontal from the outside: through the outer

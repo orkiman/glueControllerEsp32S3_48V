@@ -38,6 +38,9 @@ building it.
   front panel act as shear panels, so no diagonal braces are needed.
 - The 8 joint screws are horizontal and work in shear: outer rail, wall,
   9 x 12 mm boss on the inner rail, captive M3 nut.
+- The rear wall has a horizontal rib (4 x 10 mm) above the M16 sockets,
+  10 mm clear of the socket bodies and nuts, against bowing when plugs are
+  pushed in or pulled out.
 - Wall thinned to 3 mm only around the mains inlet.
 - Print with 4-5 walls, 25-30 % gyroid infill, 5 top and bottom layers:
   the plates come out practically solid.
