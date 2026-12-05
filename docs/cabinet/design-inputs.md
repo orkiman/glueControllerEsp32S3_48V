@@ -227,3 +227,10 @@ Firmware: add the native USB CDC as a second link with the same NDJSON
 protocol, and survive unplug / re-enumeration.  Electrical noise from the
 gun drive is the main risk for USB in the box: short shielded cable, away
 from the gun wires.
+
+Decision 2026-12-05 (owner): cabinet built from flat plates printed lying
+flat, slotted into grooves in a floor with raised rails and a matching lid;
+rear wall and front panel slide into channels on the side walls; 8 screws,
+horizontal through the groove rails into inserts (shear, not pull-out).
+No diagonal braces.  Perspex / polycarbonate side walls kept as an option
+(groove width is a parameter).  Box draft 3: 280 x 262 x 178 mm.

@@ -43,22 +43,24 @@ def compound(items):
 
 
 def main():
-    body, lid, panel = cab.make_body(), cab.make_lid(), cab.make_panel()
-    strap, spacer = cab.make_strap(), cab.make_spacer()
+    P = cab.make_parts()
     d = cab.dummies()
-    n = cab.N_OUT
+    n = cab.N_IN * -1          # front panel outward normal
     parts = [
         # id, Hebrew name, group, colour, opacity, mesh, explode offset (x, y, z)
-        ("body", "גוף הקופסה", "printed", "#7d8a96", 1.0, body, (0, 0, 0)),
-        ("lid", "מכסה עליון", "printed", "#8f9ba6", 1.0, lid, (0, 0, 80)),
-        ("strap", "פס הידוק ספקים", "printed", "#b0793a", 1.0, strap, (0, 0, 40)),
-        ("spacer", "מסגרת בין הספקים", "printed", "#b0793a", 1.0, spacer, (0, 0, 20)),
-        ("panel", "פנל קדמי (מודפס)", "panel", "#5f6f7f", 1.0, panel, (0, n.y * 70, n.z * 70)),
+        ("floor", "רצפה עם מסילות", "printed", "#7d8a96", 1.0, P["floor"], (0, 0, -30)),
+        ("wall_l", "דופן שמאל", "printed", "#8996a1", 1.0, P["wall_left"], (-70, 0, 0)),
+        ("wall_r", "דופן ימין", "printed", "#8996a1", 1.0, P["wall_right"], (70, 0, 0)),
+        ("rear", "דופן אחורית עם השקעים", "printed", "#6f7c88", 1.0, P["rear_wall"], (0, 70, 0)),
+        ("lid", "מכסה עליון", "printed", "#8f9ba6", 1.0, P["lid"], (0, 0, 90)),
+        ("strap", "פס הידוק ספקים", "printed", "#b0793a", 1.0, P["psu_strap"], (0, 0, 40)),
+        ("spacer", "מסגרת בין הספקים", "printed", "#b0793a", 1.0, P["psu_spacer"], (0, 0, 20)),
+        ("panel", "פנל קדמי (מודפס)", "panel", "#5f6f7f", 1.0, P["front_panel"], (0, n.y * 70, n.z * 70)),
         ("psu", "2 ספקי Mean Well LRS-100-24", "parts", "#c9ced3", 0.55, compound(d[0:2]), (0, 0, 0)),
         ("pcb", "כרטיס הבקרה + ESP32", "parts", "#2f9e5a", 0.6, compound(d[2:6]), (0, 0, 0)),
         ("din", "פס DIN, נתיכים ומהדקים", "parts", "#d9a441", 0.45, compound(d[6:8]), (0, 0, 0)),
-        ("m16", "6 שקעי M16", "parts", "#cfd5da", 0.7, compound(d[8:14]), (0, 0, 0)),
-        ("iec", "שקע חשמל Bulgin", "parts", "#33363a", 0.7, d[14], (0, 0, 0)),
+        ("m16", "6 שקעי M16", "parts", "#cfd5da", 0.7, compound(d[8:14]), (0, 70, 0)),
+        ("iec", "שקע חשמל Bulgin", "parts", "#33363a", 0.7, d[14], (0, 70, 0)),
         ("screen", "מסך CrowPanel 10.1", "panel", "#1c3d6e", 0.75, compound(d[15:17]), (0, n.y * 70, n.z * 70)),
     ]
     data = []
@@ -68,13 +70,12 @@ def main():
         print(pid, round(len(data[-1]["stl"]) / 1024), "kB")
 
     # volumes / masses of the printed parts (ASA ~1.07 g/cm3, solid)
-    for name, wp in (("body", body), ("front_panel", panel), ("lid", lid), ("psu_strap", strap), ("psu_spacer", spacer)):
+    for name, wp in P.items():
         v = wp.val().Volume() / 1000.0
-        bb = wp.val().BoundingBox()
-        print(f"VOL {name}: {v:.0f} cm3, ~{v * 1.07:.0f} g solid, bbox {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.1f}")
+        print(f"VOL {name}: {v:.0f} cm3, ~{v * 1.07:.0f} g solid")
 
     tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "viewer_template.html")).read()
-    bb = cq.Compound.makeCompound([body.val(), lid.val(), panel.val()]).BoundingBox()
+    bb = cq.Compound.makeCompound([P[k].val() for k in ("floor", "wall_left", "wall_right", "rear_wall", "front_panel", "lid")]).BoundingBox()
     meta = {"W": round(bb.xlen, 1), "D": round(bb.ylen, 1), "H": round(bb.zlen, 1), "tilt": cab.TILT}
     html = tpl.replace("/*__PARTS__*/[]", json.dumps(data)).replace("/*__META__*/{}", json.dumps(meta))
     out = os.path.join(ROOT, "docs", "cabinet", "viewer.html")

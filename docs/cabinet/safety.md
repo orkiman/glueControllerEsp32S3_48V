@@ -31,9 +31,14 @@ building it.
 
 ## Strength
 
-- Walls 3.5 mm, rear wall 4 mm (it carries the seven sockets and takes the
-  plugging force); thinned to 3 mm only around the mains inlet.
+- Every wall is a flat 4 mm plate printed lying flat: the layers run along
+  the plate, so pushing on a wall (e.g. plugging a cable into the rear
+  wall) loads the strong direction, not the layer bonds.
+- Plates sit in 12 mm deep grooves on all captured edges; the rear wall and
+  front panel act as shear panels, so no diagonal braces are needed.
+- The 8 joint screws are horizontal and work in shear: outer rail, wall,
+  insert in a 9 x 12 mm boss on the inner rail.
+- Wall thinned to 3 mm only around the mains inlet.
 - Print with 4-5 walls, 25-30 % gyroid infill, 5 top and bottom layers:
-  the walls come out practically solid.
-- Inserts sit in 10 mm bosses, at least 3 mm of plastic around each.
-- The screen glass sits 3 mm behind the front panel's lip.
+  the plates come out practically solid.
+- The screen glass sits 4 mm behind the front panel's lip.

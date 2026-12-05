@@ -1,89 +1,129 @@
 #!/usr/bin/env python3
-"""Parametric model of the controller cabinet (CadQuery).  DRAFT 2.
+"""Parametric model of the controller cabinet (CadQuery).  DRAFT 3.
 
-Run:  python3 cabinet.py      -> writes STEP / STL / preview SVG into ./out
+Run:  python3 cabinet.py      -> writes STEP / STL into ./out (and SVG previews)
 
-Table-top box for a standing operator.  The touch screen sits in a separate
-front panel that leans back 15 degrees from vertical; the top is a flat
-removable lid; all cables leave through the rear wall.
+Table-top box for a standing operator, built from flat plates that are each
+printed lying flat (strongest direction, accurate holes, smooth outside):
+
+  floor       plate with raised rails: grooves for both side walls, the rear
+              wall and the front panel; the internal parts sit on it
+  side walls  flat plates; on the inside, ribs form channels for the rear
+              wall and the (15 deg tilted) front panel
+  rear wall   slides down into the side-wall channels and the floor groove;
+              carries all the sockets
+  front panel with the touch screen; slides down the tilted channels
+  lid         plate with rails underneath, the floor's mirror image
+
+Only 8 screws, all horizontal from the outside: through the outer rail,
+through the wall, into a heat-set insert in a boss on the inner rail - so the
+screws work in shear.  2 per side wall into the floor, 2 per side wall into
+the lid.  The rear wall and front panel need no screws: they are captured on
+all four edges.  Service: 4 lid screws out, lid off, then the rear wall or
+the front panel lifts straight out.
 
 Axes: x = width (left to right seen from the front), y = depth (front to
-rear), z = up.  The front panel's outer face passes through the bottom front
-edge (y = 0, z = 0).  All sizes in mm.
-
+rear), z = up.  y = 0 is the front edge of the floor.  All sizes in mm.
 Constants marked VERIFY are taken from datasheets or the maker's 3D model but
-not yet checked on the real part.
+not yet checked on the real part.  Groove fit depends on the printer: print
+the fit_* test pieces first and adjust CL.
 """
 import math
 import os
 import cadquery as cq
 from cadquery import exporters
 
-# ------------------------------------------------------------------ box
-W, D = 270.0, 250.0
-T, FL, LID_T, PT = 3.5, 3.0, 3.0, 3.0      # side wall, floor, top lid, front panel
-RT = 4.0                                    # rear wall: carries the sockets
-TILT = 15.0                                 # front panel leans back from vertical
+# ------------------------------------------------------------------ plates and grooves
+W, D = 280.0, 262.0         # floor footprint (fits the Bambu H2C: 330 x 320)
+WT = 4.0                    # every wall / panel plate
+CL = 0.2                    # clearance per side in a groove -> groove width 4.4 (tune with fit_*)
+GW = WT + 2 * CL
+RW = 3.0                    # rail and rib thickness
+GD = 12.0                   # floor / lid groove depth
+CH = 8.0                    # side-wall channel depth for the rear wall and the front panel
+FT, LT = 4.0, 4.0           # floor and lid plate thickness
+ZL = 174.0                  # underside of the lid plate -> overall height ZL + LT = 178
+TILT = 15.0                 # front panel leans back from vertical
 A = math.radians(TILT)
-PANEL_L = 183.0                             # front panel length along the slope
-H = PANEL_L * math.cos(A) - LID_T           # body height (top of the walls), about 174
-SETBACK = PANEL_L * math.sin(A)             # top front edge is this far behind the bottom one
+TAN, COS = math.tan(A), math.cos(A)
+
+XO0, XO1 = RW + CL, W - RW - CL             # side walls' outer faces
+XI0, XI1 = XO0 + WT, XO1 - WT               # side walls' inner faces (7.2 / 272.8)
+YR1 = D - RW - CL                           # rear wall outer face
+YR0 = YR1 - WT                              # rear wall inner face
+Z_WALL_TOP = ZL - CL
+Z_RIB0, Z_RIB1 = FT + GD + CL, ZL - GD - CL  # side-wall ribs stay clear of the floor / lid rails
+
+# M3 x L6 x OD5 heat-set inserts (bought): pocket and bosses
+INSERT_D, INSERT_DEPTH = 4.4, 7.0
+SCREW_D, WALL_HOLE_D = 3.4, 3.6
+BOSS_L, BOSS_W = 9.0, 12.0                  # boss on the inner rail: depth into the box, length
+FLOOR_SCREW_Y = (55.0, D - 45.0)
+LID_SCREW_Y = (95.0, D - 45.0)
+
+# ------------------------------------------------------------------ front panel geometry
+# Panel coordinates: u = x, v = up the slope from the floor top, d = into the box
+# from the panel's outer face.  The floor's front outer rail sits in front of
+# the panel, so the panel's outer face meets the floor top at y = (RW+CL)/cos.
+N_IN = cq.Vector(0, COS, -math.sin(A))      # into the box, perpendicular to the panel
+UP = cq.Vector(0, math.sin(A), COS)         # up the slope
+P0 = cq.Vector(0, (RW + CL) / COS, FT)      # outer face at the floor top
+
+
+def y_outer(z):
+    """Front face of the side walls / front outer rails at height z."""
+    return (z - FT) * TAN
+
+
+def y_panel(z):
+    """Outer face of the front panel at height z."""
+    return y_outer(z) + (RW + CL) / COS
+
+
+PANEL_V1 = (Z_WALL_TOP - FT) / COS          # panel length along the slope
 
 # ------------------------------------------------------------------ screen (Elecrow CrowPanel Advanced 10.1)
 # From the maker's STEP model (3D file/ESP32-P4-10_1-inch-20251230.stp)
-GLASS_W, GLASS_H = 235.0, 143.0             # front glass / LCD outline
+GLASS_W, GLASS_H = 235.0, 143.0
 SCR_PCB_W, SCR_PCB_H = 247.0, 147.0
 SCR_HOLE_DX, SCR_HOLE_DY = 241.0, 141.0     # 4 x M3 (3.2) holes, VERIFY on the real board
-GLASS_TO_PCB = 6.8                          # glass front face to PCB front face
+GLASS_TO_PCB = 6.8
 SCR_DEPTH = 16.6                            # glass front face to the deepest part (rear USB-C)
-WINDOW_LIP = 1.5                            # panel overlaps the glass edge by this much
+WINDOW_LIP = 1.5
 WINDOW_W, WINDOW_H = GLASS_W - 2 * WINDOW_LIP, GLASS_H - 2 * WINDOW_LIP
 SCR_STANDOFF_D, SCR_PILOT_D = 5.4, 2.6      # self-tapping M3 into the standoff
-SCR_V = PANEL_L / 2                         # screen centre, measured up the slope
+SCR_V = ((ZL - FT) / 2) / COS               # screen centre, up the slope (between the grooves)
 
 # ------------------------------------------------------------------ internal parts
-SHIFT = 30.0                                # everything inside moved back to clear the screen
 PSU_L, PSU_W, PSU_H = 129.0, 97.0, 30.0     # Mean Well LRS-100-24
-PSU_X0, PSU_GAP = 4.5, 10.0
-# The two supplies are staggered so that the screw terminals of both (at the
-# rear end, towards the mains inlet) can be reached from above with the lid off.
-PSU_Y0_UP = 13.0 + SHIFT                    # upper supply (48 V stage)
+PSU_X0, PSU_GAP = 12.0, 10.0
+# Staggered so the screw terminals of both (rear end) can be reached from above.
+PSU_Y0_UP = 49.0                            # upper supply (48 V stage)
 PSU_STAGGER = 25.0
 PSU_Y0 = PSU_Y0_UP + PSU_STAGGER            # lower supply (24 V stage), on the floor
 PCB_W, PCB_D = 118.7, 93.0
-PCB_X0, PCB_Y0, PCB_STANDOFF = 128.0, 20.0 + SHIFT, 8.0
+PCB_X0, PCB_Y0, PCB_STANDOFF = 133.0, 56.0, 8.0
 PCB_HOLES = [(6.0, 5.0), (113.7, 5.0), (24.5, 88.5), (94.7, 88.5)]   # KiCad, y down
 
-INSERT_D, INSERT_DEPTH = 4.4, 7.0           # pocket for M3 x L6 x OD5 heat-set inserts (bought)
-SCREW_D = 3.4
-
-POST_X, POST_Y, POST_SX, POST_SY = 107.0, 70.0 + SHIFT, 10.0, 12.0   # PSU strap post
-STACK_TOP = FL + 2 * PSU_H + PSU_GAP
+POST_X, POST_Y, POST_SX, POST_SY = PSU_X0 + PSU_W + 5.5, 106.0, 10.0, 12.0   # PSU strap post
+STACK_TOP = FT + 2 * PSU_H + PSU_GAP
 STRAP_T = 4.0
 
 # 35 mm DIN rail: fuse terminals, 0 V / +24 V / PE terminals, R1, DDR-30G-5 (35 mm)
-RAIL_X0, RAIL_LEN, RAIL_Y = 104.0, 155.0, 150.0 + SHIFT
+RAIL_X0, RAIL_LEN, RAIL_Y = 112.0, 155.0, 180.0
 RAIL_BOSS_X = (RAIL_X0 + 10.0, RAIL_X0 + 135.0)   # 125 mm apart: rail slots are on a 25 mm pitch
 RAIL_BOSS_H = 5.0
 TERMINAL_LEN, TERMINAL_H = 60.0, 60.0       # envelope of the parts on the rail
 
 # ------------------------------------------------------------------ rear wall
 M16_HOLE_D = 18.05           # Amphenol C091A front mount: 18 +0.1, key slot 2.8 to 19.1, panel 1-5 mm
-M16_KEY_W, M16_KEY_DEPTH = 2.85, 19.15 - 18.05      # slot reaches 19.1 below the top of the hole
-M16_Z, M16_X0, M16_PITCH = 42.0, 95.0, 27.0
+M16_KEY_W, M16_KEY_DEPTH = 2.85, 19.15 - 18.05
+M16_Z, M16_X0, M16_PITCH = 42.0, 100.0, 27.0
 M16_LABELS = ["EYE", "ENC", "GUN 4", "GUN 3", "GUN 2", "GUN 1"]   # in +x order
-IEC_W, IEC_H = 34.4, 70.1    # Bulgin BZV01/Z0000/10, vertical, cut-out minimum; panel thickness VERIFY
-IEC_X, IEC_Z = 40.0, 52.0
-IEC_PANEL_T = 3.0            # wall is thinned to this around the inlet; VERIFY for the /10 version
-USB_X, USB_Z, USB_HOLE_D = 40.0, 117.0, 24.0   # Neutrik NAUSB-W, D type, screws 19 x 24
-
-BOSS = 10.0
-LID_POSTS = [(BOSS / 2 + 1, D - BOSS / 2 - 1), (W - BOSS / 2 - 1, D - BOSS / 2 - 1),
-             (70.0, D - BOSS / 2 - 1)]   # middle post between the mains inlet and the EYE socket
-LID_FRONT_Y = SETBACK + 14.0                  # front lid bosses hang from the side walls
-LID_BRACKETS = [(BOSS / 2 + 1, LID_FRONT_Y), (W - BOSS / 2 - 1, LID_FRONT_Y)]
-PANEL_SCREWS = [(8.0, 8.0), (W - 8.0, 8.0), (W / 2, 8.0),
-                (8.0, PANEL_L - 8.0), (W - 8.0, PANEL_L - 8.0)]     # (x, up the slope)
+IEC_W, IEC_H = 34.4, 70.1    # Bulgin BZV01/Z0000/10, vertical, cut-out minimum
+IEC_X, IEC_Z = 45.0, 56.0
+IEC_PANEL_T = 3.0            # wall thinned to this around the inlet; VERIFY for the /10 version
+USB_X, USB_Z, USB_HOLE_D = 45.0, 117.0, 24.0   # Neutrik NAUSB-W, D type, screws 19 x 24, VERIFY
 
 
 # ------------------------------------------------------------------ helpers
@@ -100,27 +140,21 @@ def ycyl(x, z, d, y0, y1):
     return c.rotate((0, 0, 0), (1, 0, 0), -90).translate((x, y0, z))
 
 
+def xcyl(y, z, d, x0, x1):
+    return cq.Workplane("YZ").circle(d / 2).extrude(x1 - x0).translate((x0, y, z))
+
+
 def profile(pts, x0, x1):
     return cq.Workplane("YZ").polyline(pts).close().extrude(x1 - x0).translate((x0, 0, 0))
 
 
-N_OUT = cq.Vector(0, -math.cos(A), math.sin(A))     # front panel outward normal
-UP = cq.Vector(0, math.sin(A), math.cos(A))         # up the slope
-
-
-def pplane(depth=0.0):
-    """Plane of the front panel; depth > 0 moves it inward from the outer face."""
-    return cq.Plane(origin=N_OUT * -depth, xDir=(1, 0, 0), normal=N_OUT.toTuple())
-
-
-def pt(u, v, depth=0.0):
-    """World point at (x = u, v up the slope, depth inward from the outer face)."""
-    p = UP * v + N_OUT * -depth
-    return cq.Vector(u, p.y, p.z)
+def pplane(d=0.0):
+    """Plane parallel to the front panel, d into the box from its outer face."""
+    return cq.Plane(origin=(P0 + N_IN * d).toTuple(), xDir=(1, 0, 0), normal=(N_IN * -1).toTuple())
 
 
 def pbox(u0, u1, v0, v1, d0, d1):
-    """Box in panel coordinates, from depth d0 to d1 (inward)."""
+    """Box in panel coordinates, from d0 to d1 into the box."""
     return (cq.Workplane(pplane(d0)).center((u0 + u1) / 2, (v0 + v1) / 2)
             .rect(u1 - u0, v1 - v0).extrude(-(d1 - d0)))
 
@@ -129,124 +163,165 @@ def pcyl(u, v, dia, d0, d1):
     return cq.Workplane(pplane(d0)).center(u, v).circle(dia / 2).extrude(-(d1 - d0))
 
 
-def behind_panel():
-    """Everything behind the panel's inner face."""
-    return pbox(-50, W + 50, -100, PANEL_L + 200, PT, PT + 600)
+def behind_front():
+    """Everything behind the front faces of the side walls (trims floor, lid and rails)."""
+    return pbox(-50, W + 50, -200, 400, -(RW + CL), 800)
+
+
+def zslab(z0, z1):
+    return box(-50, W + 50, -50, D + 50, z0, z1)
+
+
+def front_rails(z0, z1, x0=0.0, x1=W, inner_x=(XI0 + CL, XI1 - CL)):
+    """Outer and inner rail of the front panel groove, between heights z0 and z1."""
+    outer = pbox(x0, x1, -60, 400, -(RW + CL), -CL)
+    inner = pbox(inner_x[0], inner_x[1], -60, 400, WT + CL, WT + CL + RW)
+    return outer.union(inner).intersect(zslab(z0, z1))
+
+
+def side_rails(z0, z1, y_inner0):
+    """Outer and inner rails of both side-wall grooves and of the rear groove."""
+    r = box(0, RW, 0, D, z0, z1).union(box(W - RW, W, 0, D, z0, z1))                 # outer, sides
+    r = r.union(box(0, W, D - RW, D, z0, z1))                                           # outer, rear
+    r = r.union(box(XI0 + CL, XI0 + CL + RW, y_inner0, YR0 - CL, z0, z1))               # inner, left
+    r = r.union(box(XI1 - CL - RW, XI1 - CL, y_inner0, YR0 - CL, z0, z1))               # inner, right
+    r = r.union(box(XI0 + CL, XI1 - CL, YR0 - CL - RW, YR0 - CL, z0, z1))               # inner, rear
+    return r.intersect(behind_front())
+
+
+def screw_joints(part, ys, z0, z1):
+    """Bosses with insert pockets on the inner rails and clearance holes in the outer rails."""
+    zc = (z0 + z1) / 2
+    for y in ys:
+        for left in (True, False):
+            if left:    # boss and insert pocket open towards the wall; hole through the outer rail
+                bx0, bx1, px0, hx0, hx1 = XI0 + CL, XI0 + CL + BOSS_L, XI0 + CL, -1, RW + 0.1
+            else:
+                bx0, bx1, px0, hx0, hx1 = XI1 - CL - BOSS_L, XI1 - CL, XI1 - CL - INSERT_DEPTH, W - RW - 0.1, W + 1
+            part = part.union(box(bx0, bx1, y - BOSS_W / 2, y + BOSS_W / 2, z0, z1))
+            part = part.cut(xcyl(y, zc, INSERT_D, px0, px0 + INSERT_DEPTH))
+            part = part.cut(xcyl(y, zc, SCREW_D, hx0, hx1))
+    return part
+
+
+def wall_holes(part, x0, x1):
+    for y in FLOOR_SCREW_Y:
+        part = part.cut(xcyl(y, FT + GD / 2, WALL_HOLE_D, x0 - 1, x1 + 1))
+    for y in LID_SCREW_Y:
+        part = part.cut(xcyl(y, ZL - GD / 2, WALL_HOLE_D, x0 - 1, x1 + 1))
+    return part
 
 
 # ------------------------------------------------------------------ parts
-def make_body():
-    outer = profile([(-50, 0), (D, 0), (D, H), (-50, H)], 0, W).intersect(behind_panel())
-    cavity = profile([(-60, FL), (D - RT, FL), (D - RT, H + 20), (-60, H + 20)], T, W - T)
-    body = outer.cut(cavity)
+def make_floor():
+    f = box(0, W, 0, D, 0, FT)
+    f = f.union(side_rails(FT, FT + GD, y_inner0=y_panel(FT + GD) + (WT + CL + RW) / COS + 0.5))
+    f = f.union(front_rails(FT, FT + GD))
+    f = screw_joints(f, FLOOR_SCREW_Y, FT, FT + GD)
 
-    # --- rear lid posts (full height) and front lid brackets (hanging from the side walls)
-    for x, y in LID_POSTS:
-        body = body.union(box(x - BOSS / 2 - 1, x + BOSS / 2 + 1, y - BOSS / 2 - 1, D, 0, H))
-        body = body.cut(zcyl(x, y, INSERT_D, H - INSERT_DEPTH, H + 1))
-    for x, y in LID_BRACKETS:
-        x0 = 0 if x < W / 2 else W - BOSS - 2
-        body = body.union(box(x0, x0 + BOSS + 2, y - BOSS / 2, y + BOSS / 2, H - 14, H))
-        body = body.cut(zcyl(x, y, INSERT_D, H - INSERT_DEPTH, H + 1))
-
-    # --- front panel bosses (behind the panel's inner face) with inserts along the panel normal
-    for u, v in PANEL_SCREWS:
-        b = pbox(u - BOSS / 2, u + BOSS / 2, v - BOSS / 2, v + BOSS / 2, PT, PT + 10)
-        if u < W / 2 - 1:
-            b = b.union(pbox(0, u, v - BOSS / 2, v + BOSS / 2, PT, PT + 10))
-        elif u > W / 2 + 1:
-            b = b.union(pbox(u, W, v - BOSS / 2, v + BOSS / 2, PT, PT + 10))
-        body = body.union(b.intersect(outer))
-        body = body.cut(pcyl(u, v, INSERT_D, PT - 0.5, PT + INSERT_DEPTH))
-
-    # --- PSU strap post, locating ribs
-    body = body.union(box(POST_X - POST_SX / 2, POST_X + POST_SX / 2,
-                          POST_Y - POST_SY / 2, POST_Y + POST_SY / 2, 0, STACK_TOP + 0.5))
+    # supply stack: locating ribs for the lower supply, strap post
     px1, py1 = PSU_X0 + PSU_W, PSU_Y0 + PSU_L
     for y0 in (PSU_Y0 + 2, PSU_Y0 + 92):
-        body = body.union(box(px1 + 0.5, px1 + 2.5, y0, y0 + 20, 0, FL + 8))
-    for x0 in (10, 85):
-        body = body.union(box(x0, x0 + 10, PSU_Y0 - 3, PSU_Y0 - 0.5, 0, FL + 6))
-        body = body.union(box(x0, x0 + 10, py1 + 0.5, py1 + 3, 0, FL + 6))
+        f = f.union(box(px1 + 0.5, px1 + 2.5, y0, y0 + 20, FT, FT + 8))
+    for x0 in (PSU_X0 + 6, PSU_X0 + 80):
+        f = f.union(box(x0, x0 + 10, PSU_Y0 - 3, PSU_Y0 - 0.5, FT, FT + 6))
+        f = f.union(box(x0, x0 + 10, py1 + 0.5, py1 + 3, FT, FT + 6))
+    f = f.union(box(POST_X - POST_SX / 2, POST_X + POST_SX / 2, POST_Y - POST_SY / 2, POST_Y + POST_SY / 2,
+                    FT, STACK_TOP + 0.5))
+    f = f.cut(zcyl(POST_X, POST_Y, INSERT_D, STACK_TOP + 0.5 - INSERT_DEPTH, STACK_TOP + 2))
 
-    # --- controller PCB standoffs
+    # controller PCB standoffs, DIN rail bosses (inserts from above)
     for hx, hy in PCB_HOLES:
         x, y = PCB_X0 + hx, PCB_Y0 + (PCB_D - hy)
-        body = body.union(zcyl(x, y, 9.0, 0, FL + PCB_STANDOFF))
-        body = body.cut(zcyl(x, y, INSERT_D, FL + PCB_STANDOFF - INSERT_DEPTH, FL + PCB_STANDOFF + 1))
-
-    # --- DIN rail bosses
+        f = f.union(zcyl(x, y, 9.0, FT, FT + PCB_STANDOFF))
+        f = f.cut(zcyl(x, y, INSERT_D, FT + PCB_STANDOFF - INSERT_DEPTH, FT + PCB_STANDOFF + 1))
     for x in RAIL_BOSS_X:
-        body = body.union(zcyl(x, RAIL_Y, 10.0, 0, FL + RAIL_BOSS_H))
-        body = body.cut(zcyl(x, RAIL_Y, INSERT_D, FL + RAIL_BOSS_H - INSERT_DEPTH, FL + RAIL_BOSS_H + 1))
-
-    # --- strap post insert, slot in the left wall for the strap's tab
-    body = body.cut(zcyl(POST_X, POST_Y, INSERT_D, STACK_TOP + 0.5 - INSERT_DEPTH, STACK_TOP + 2))
-    body = body.cut(box(-1, T + 1, POST_Y - 5.5, POST_Y + 5.5, STACK_TOP + 0.3, STACK_TOP + 0.9 + STRAP_T))
-
-    # --- rear wall
-    for i in range(6):
-        x = M16_X0 + i * M16_PITCH
-        body = body.cut(ycyl(x, M16_Z, M16_HOLE_D, D - RT - 1, D + 1))
-        # key slot pointing down: pin 2 (180 deg / 3-pole) or pin 3 (240 deg) ends up at the top
-        body = body.cut(box(x - M16_KEY_W / 2, x + M16_KEY_W / 2, D - RT - 1, D + 1,
-                            M16_Z - (M16_HOLE_D / 2 + M16_KEY_DEPTH), M16_Z))
-    body = body.cut(box(IEC_X - IEC_W / 2, IEC_X + IEC_W / 2, D - RT - 1, D + 1,
-                        IEC_Z - IEC_H / 2, IEC_Z + IEC_H / 2))
-    body = body.cut(box(IEC_X - IEC_W / 2 - 4, IEC_X + IEC_W / 2 + 4, D - RT - 1, D - IEC_PANEL_T,
-                        IEC_Z - IEC_H / 2 - 4, IEC_Z + IEC_H / 2 + 4))
-    body = body.cut(ycyl(USB_X, USB_Z, USB_HOLE_D, D - RT - 1, D + 1))
-    for sx, sz in ((-9.5, 12.0), (9.5, -12.0)):
-        body = body.cut(ycyl(USB_X + sx, USB_Z + sz, 3.2, D - RT - 1, D + 1))
-    labels = [(M16_X0 + i * M16_PITCH, M16_Z + 17, s, 5.5) for i, s in enumerate(M16_LABELS)]
-    labels += [(USB_X, USB_Z + 20, "USB", 5.5)]
-    for x, z, s, size in labels:
-        plane = cq.Plane(origin=(x, D, z), xDir=(-1, 0, 0), normal=(0, 1, 0))
-        body = body.cut(cq.Workplane(plane).text(s, size, -0.6, combine=False))
-
-    # --- ventilation slots in both side walls: low row and high row near the rear
-    for x0 in (-1, W - T - 1):
-        for i in range(13):
-            y = PSU_Y0 + 7 + i * 9
-            body = body.cut(box(x0, x0 + T + 2, y, y + 3, 15, 45))
-        for i in range(8):
-            y = 165 + i * 9
-            body = body.cut(box(x0, x0 + T + 2, y, y + 3, 100, 150))
-    return body
+        f = f.union(zcyl(x, RAIL_Y, 10.0, FT, FT + RAIL_BOSS_H + 3))
+        f = f.cut(zcyl(x, RAIL_Y, INSERT_D, FT + RAIL_BOSS_H + 3 - INSERT_DEPTH, FT + RAIL_BOSS_H + 4))
+    return f
 
 
 def make_lid():
-    lid = box(0, W, 0, D, H, H + LID_T).intersect(behind_panel())
-    for x, y in LID_POSTS + LID_BRACKETS:
-        lid = lid.cut(zcyl(x, y, SCREW_D, H - 1, H + LID_T + 1))
-    return lid
+    l = box(0, W, 0, D, ZL, ZL + LT).intersect(behind_front())
+    l = l.union(side_rails(ZL - GD, ZL, y_inner0=y_panel(ZL) + (WT + CL + RW) / COS + 0.5))
+    l = l.union(front_rails(ZL - GD, ZL))
+    return screw_joints(l, LID_SCREW_Y, ZL - GD, ZL)
+
+
+def make_side_wall(left=True):
+    zb, zt = FT, Z_WALL_TOP
+    zbn, ztn = Z_RIB0, Z_RIB1
+    yo, yp = y_outer, y_panel
+    # full depth between the notches (outer ribs in front of the panel / behind the rear wall),
+    # set back where the floor's and lid's outer rails run across
+    pts = [(yp(zb), zb), (YR1, zb), (YR1, zbn), (D, zbn), (D, ztn), (YR1, ztn), (YR1, zt),
+           (yp(zt), zt), (yp(ztn), ztn), (yo(ztn), ztn), (yo(zbn), zbn), (yp(zbn), zbn)]
+    x0, x1 = (XO0, XI0) if left else (XI1, XO1)
+    w = profile(pts, x0, x1)
+
+    # channel ribs on the inner face
+    rx0, rx1 = (XI0, XI0 + CH) if left else (XI1 - CH, XI1)
+    ribs = box(rx0, rx1, YR1 + CL, D, zbn, ztn).union(box(rx0, rx1, YR0 - CL - RW, YR0 - CL, zbn, ztn))
+    ribs = ribs.union(pbox(rx0, rx1, -60, 400, -(RW + CL), -CL).union(pbox(rx0, rx1, -60, 400, WT + CL, WT + CL + RW))
+                      .intersect(zslab(zbn, ztn)))
+    w = w.union(ribs)
+    w = wall_holes(w, x0, x1)
+
+    # ventilation slots: low row along the supplies, high row near the rear
+    for i in range(12):
+        y = 85 + i * 9
+        w = w.cut(box(x0 - 1, x1 + 1, y, y + 3, 26, 56))
+    for i in range(8):
+        y = 165 + i * 9
+        w = w.cut(box(x0 - 1, x1 + 1, y, y + 3, 100, 150))
+    if left:   # slot for the supply strap's tab
+        w = w.cut(box(x0 - 1, x1 + 1, POST_Y - 5.5, POST_Y + 5.5, STACK_TOP + 0.3, STACK_TOP + 0.9 + STRAP_T))
+    return w
+
+
+def make_rear_wall():
+    x0, x1 = XI0 + CL, XI1 - CL
+    r = box(x0, x1, YR0, YR1, FT, Z_WALL_TOP)
+    for i in range(6):
+        x = M16_X0 + i * M16_PITCH
+        r = r.cut(ycyl(x, M16_Z, M16_HOLE_D, YR0 - 1, YR1 + 1))
+        # key slot pointing down: pin 2 (180 deg / 3-pole) or pin 3 (240 deg) ends up at the top
+        r = r.cut(box(x - M16_KEY_W / 2, x + M16_KEY_W / 2, YR0 - 1, YR1 + 1,
+                      M16_Z - (M16_HOLE_D / 2 + M16_KEY_DEPTH), M16_Z))
+    r = r.cut(box(IEC_X - IEC_W / 2, IEC_X + IEC_W / 2, YR0 - 1, YR1 + 1, IEC_Z - IEC_H / 2, IEC_Z + IEC_H / 2))
+    r = r.cut(box(IEC_X - IEC_W / 2 - 4, IEC_X + IEC_W / 2 + 4, YR0 - 1, YR1 - IEC_PANEL_T,
+                  IEC_Z - IEC_H / 2 - 4, IEC_Z + IEC_H / 2 + 4))
+    r = r.cut(ycyl(USB_X, USB_Z, USB_HOLE_D, YR0 - 1, YR1 + 1))
+    for sx, sz in ((-9.5, 12.0), (9.5, -12.0)):
+        r = r.cut(ycyl(USB_X + sx, USB_Z + sz, 3.2, YR0 - 1, YR1 + 1))
+    labels = [(M16_X0 + i * M16_PITCH, M16_Z + 17, s) for i, s in enumerate(M16_LABELS)] + [(USB_X, USB_Z + 20, "USB")]
+    for x, z, s in labels:
+        plane = cq.Plane(origin=(x, YR1, z), xDir=(-1, 0, 0), normal=(0, 1, 0))
+        r = r.cut(cq.Workplane(plane).text(s, 5.5, -0.6, combine=False))
+    return r
 
 
 def make_panel():
-    panel = pbox(0, W, 0, PANEL_L, 0, PT)
-    # screen window; the glass sits against the panel's inner face behind the lip
-    panel = panel.cut(pbox(W / 2 - WINDOW_W / 2, W / 2 + WINDOW_W / 2,
-                           SCR_V - WINDOW_H / 2, SCR_V + WINDOW_H / 2, -1, PT + 1))
-    # standoffs for the screen PCB
+    x0, x1 = XI0 + CL, XI1 - CL
+    p = pbox(x0, x1, -20, PANEL_V1 + 20, 0, WT).intersect(zslab(FT, Z_WALL_TOP))
+    p = p.cut(pbox(W / 2 - WINDOW_W / 2, W / 2 + WINDOW_W / 2, SCR_V - WINDOW_H / 2, SCR_V + WINDOW_H / 2, -1, WT + 1))
     for sx in (-1, 1):
         for sy in (-1, 1):
             u, v = W / 2 + sx * SCR_HOLE_DX / 2, SCR_V + sy * SCR_HOLE_DY / 2
-            panel = panel.union(pcyl(u, v, SCR_STANDOFF_D, PT - 0.1, PT + GLASS_TO_PCB))
-            panel = panel.cut(pcyl(u, v, SCR_PILOT_D, PT, PT + GLASS_TO_PCB + 1))
+            p = p.union(pcyl(u, v, SCR_STANDOFF_D, WT - 0.1, WT + GLASS_TO_PCB))
+            p = p.cut(pcyl(u, v, SCR_PILOT_D, WT, WT + GLASS_TO_PCB + 1))
     # pocket for the part below the glass in the maker's model (camera position)
-    panel = panel.cut(pbox(W / 2 - 7, W / 2 + 7, SCR_V - 92, SCR_V - GLASS_H / 2 + 1, PT - 1.5, PT + 1))
-    for u, v in PANEL_SCREWS:
-        panel = panel.cut(pcyl(u, v, SCREW_D, -1, PT + 1))
-    return panel
+    pocket = pbox(W / 2 - 7, W / 2 + 7, SCR_V - 92, SCR_V - GLASS_H / 2 + 1, WT - 1.5, WT + 1)
+    return p.cut(pocket)
 
 
 def make_strap():
-    s = box(0.5, POST_X + POST_SX / 2, POST_Y - 5, POST_Y + 5, STACK_TOP + 0.5, STACK_TOP + 0.5 + STRAP_T)
+    s = box(XO0 + 1.0, POST_X + POST_SX / 2, POST_Y - 5, POST_Y + 5, STACK_TOP + 0.5, STACK_TOP + 0.5 + STRAP_T)
     return s.cut(zcyl(POST_X, POST_Y, SCREW_D, STACK_TOP, STACK_TOP + 10))
 
 
 def make_spacer():
-    z0 = FL + PSU_H
+    z0 = FT + PSU_H
     y0, y1 = PSU_Y0, PSU_Y0_UP + PSU_L        # where the two supplies overlap
     ring = box(PSU_X0, PSU_X0 + PSU_W, y0, y1, z0, z0 + PSU_GAP)
     return ring.cut(box(PSU_X0 + 8, PSU_X0 + PSU_W - 8, y0 + 8, y1 - 8, z0 - 1, z0 + PSU_GAP + 1))
@@ -256,33 +331,60 @@ def dummies():
     """Stand-ins for the purchased parts, for the preview and the collision check."""
     out = []
     for k in range(2):
-        z0 = FL + k * (PSU_H + PSU_GAP)
+        z0 = FT + k * (PSU_H + PSU_GAP)
         y0 = PSU_Y0 if k == 0 else PSU_Y0_UP
         out.append(box(PSU_X0, PSU_X0 + PSU_W, y0, y0 + PSU_L, z0, z0 + PSU_H))
-    z = FL + PCB_STANDOFF
+    z = FT + PCB_STANDOFF
     out.append(box(PCB_X0, PCB_X0 + PCB_W, PCB_Y0, PCB_Y0 + PCB_D, z, z + 1.6))
     out.append(box(PCB_X0 + 62, PCB_X0 + 92, PCB_Y0 + 20, PCB_Y0 + 88, z + 1.6, z + 22))   # DevKit
     for x0 in (PCB_X0 + 2, PCB_X0 + PCB_W - 10):                                            # terminals
         out.append(box(x0, x0 + 8, PCB_Y0 + 5, PCB_Y0 + 80, z + 1.6, z + 16))
-    z = FL + RAIL_BOSS_H
+    z = FT + RAIL_BOSS_H + 3
     out.append(box(RAIL_X0, RAIL_X0 + RAIL_LEN, RAIL_Y - 17.5, RAIL_Y + 17.5, z, z + 7.5))      # rail
     out.append(box(RAIL_X0 + 2, RAIL_X0 + RAIL_LEN - 2, RAIL_Y - TERMINAL_LEN / 2, RAIL_Y + TERMINAL_LEN / 2,
                    z + 7.5, z + TERMINAL_H))                                                     # rail parts
     for i in range(6):                                                                          # M16 bodies
-        out.append(ycyl(M16_X0 + i * M16_PITCH, M16_Z, 20.0, D - RT - 28, D - RT))
-    out.append(box(IEC_X - IEC_W / 2, IEC_X + IEC_W / 2, D - IEC_PANEL_T - 27.4, D - IEC_PANEL_T,
+        out.append(ycyl(M16_X0 + i * M16_PITCH, M16_Z, 20.0, YR0 - 28, YR0))
+    out.append(box(IEC_X - IEC_W / 2, IEC_X + IEC_W / 2, YR1 - IEC_PANEL_T - 27.4, YR1 - IEC_PANEL_T,
                    IEC_Z - IEC_H / 2, IEC_Z + IEC_H / 2))                                        # mains inlet
-    # screen: glass + LCD, PCB, and a box for everything behind the PCB (conservative)
+    # screen: glass + LCD, PCB and a box for everything behind the PCB (conservative)
     out.append(pbox(W / 2 - GLASS_W / 2, W / 2 + GLASS_W / 2, SCR_V - GLASS_H / 2, SCR_V + GLASS_H / 2,
-                    PT, PT + GLASS_TO_PCB))
+                    WT, WT + GLASS_TO_PCB))
     out.append(pbox(W / 2 - SCR_PCB_W / 2, W / 2 + SCR_PCB_W / 2, SCR_V - SCR_PCB_H / 2, SCR_V + SCR_PCB_H / 2,
-                    PT + GLASS_TO_PCB, PT + SCR_DEPTH))
+                    WT + GLASS_TO_PCB, WT + SCR_DEPTH))
     return out
 
 
-def flat_panel(panel):
-    """Front panel laid on its outer face for printing."""
-    return panel.rotate((0, 0, 0), (1, 0, 0), -(90 - TILT))
+def make_parts():
+    return {"floor": make_floor(), "wall_left": make_side_wall(True), "wall_right": make_side_wall(False),
+            "rear_wall": make_rear_wall(), "front_panel": make_panel(), "lid": make_lid(),
+            "psu_strap": make_strap(), "psu_spacer": make_spacer()}
+
+
+def make_fit_tests(parts):
+    """Small pieces to print first: groove + insert boss, wall with a screw hole, rear-wall sockets."""
+    y = FLOOR_SCREW_Y[0]
+    rail = parts["floor"].intersect(box(-1, 25, y - 20, y + 20, -1, FT + GD + 1))
+    wall = parts["wall_left"].intersect(box(-1, 20, y - 20, y + 20, FT, FT + 30))
+    rear = parts["rear_wall"].intersect(box(20, 130, YR0 - 1, YR1 + 1, FT, 140))
+    return {"fit_rail": rail, "fit_wall": wall, "fit_rear": rear}
+
+
+# ------------------------------------------------------------------ print orientation
+def lay_flat(name, p):
+    """Rotate a part onto its print face (outside face on the bed) and put it at z = 0."""
+    if name in ("wall_left", "fit_wall"):
+        p = p.rotate((0, 0, 0), (0, 1, 0), -90)
+    elif name == "wall_right":
+        p = p.rotate((0, 0, 0), (0, 1, 0), 90)
+    elif name in ("rear_wall", "fit_rear"):
+        p = p.rotate((0, 0, 0), (1, 0, 0), -90)
+    elif name == "front_panel":
+        p = p.rotate((0, 0, 0), (1, 0, 0), -(90 - TILT))
+    elif name == "lid":
+        p = p.rotate((0, 0, 0), (1, 0, 0), 180)
+    bb = p.val().BoundingBox()
+    return p.translate((-bb.xmin, -bb.ymin, -bb.zmin))
 
 
 def compound(items):
@@ -295,26 +397,26 @@ if __name__ == "__main__":
     for f in os.listdir(out):
         if f.startswith("cabinet_"):
             os.remove(os.path.join(out, f))
-    body, lid, panel = make_body(), make_lid(), make_panel()
-    strap, spacer = make_strap(), make_spacer()
-    parts = {"body": body, "lid": lid.translate((0, 0, -H)), "front_panel": flat_panel(panel),
-             "psu_strap": strap, "psu_spacer": spacer}
-    for name, p in parts.items():
-        exporters.export(p, os.path.join(out, f"cabinet_{name}.step"))
-        exporters.export(p, os.path.join(out, f"cabinet_{name}.stl"), tolerance=0.05, angularTolerance=0.2)
+    parts = make_parts()
+    tests = make_fit_tests(parts)
+    for name, p in list(parts.items()) + list(tests.items()):
+        flat = lay_flat(name, p)
+        exporters.export(flat, os.path.join(out, f"cabinet_{name}.step"))
+        exporters.export(flat, os.path.join(out, f"cabinet_{name}.stl"), tolerance=0.05, angularTolerance=0.2)
+        bb = flat.val().BoundingBox()
+        print(f"{name:12s} {bb.xlen:6.1f} x {bb.ylen:6.1f} x {bb.zlen:5.1f}  {p.val().Volume() / 1000:6.1f} cm3")
 
     opt = {"width": 1100, "height": 760, "showAxes": False, "showHidden": False,
            "strokeWidth": 0.5, "marginLeft": 30, "marginTop": 30, "projectionDir": (0, 0, 1)}
 
     def view(items, name, azimuth, elevation):
-        """Line drawing seen from the given azimuth (0 = from the front) and elevation."""
         c = cq.Workplane("XY").add(compound(items)).translate((-W / 2, -D / 2, 0))
         c = c.rotate((0, 0, 0), (0, 0, 1), azimuth).rotate((0, 0, 0), (1, 0, 0), elevation - 90)
         exporters.export(c, os.path.join(out, f"preview_{name}.svg"), opt=opt)   # not committed
 
-    view([body, strap, spacer] + dummies(), "open", 25, 50)
-    view([body, lid, panel], "rear", 205, 25)
-    view([body, lid, panel], "front", -30, 20)
-    bb = compound([body, lid, panel]).BoundingBox()
-    print("overall", round(bb.xlen, 1), round(bb.ylen, 1), round(bb.zlen, 1),
-          "| body height", round(H, 1), "setback", round(SETBACK, 1))
+    shell = [parts[k] for k in ("floor", "wall_left", "wall_right", "rear_wall", "front_panel", "lid")]
+    view([parts[k] for k in ("floor", "wall_left", "rear_wall", "psu_strap", "psu_spacer")] + dummies(), "open", 25, 50)
+    view(shell, "rear", 205, 25)
+    view(shell, "front", -30, 20)
+    bb = compound(shell).BoundingBox()
+    print("overall", round(bb.xlen, 1), round(bb.ylen, 1), round(bb.zlen, 1))
