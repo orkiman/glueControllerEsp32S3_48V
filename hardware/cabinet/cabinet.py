@@ -422,12 +422,18 @@ def make_parts():
 
 
 def make_fit_tests(parts):
-    """Small pieces to print first: groove + nut boss, wall with a screw hole, rear-wall sockets."""
+    """Small pieces to print first: groove + nut boss, wall with a screw hole, rear-wall sockets,
+    groove-width gauge, one insert standoff."""
     y = FLOOR_SCREW_Y[0]
-    rail = parts["floor"].intersect(box(-1, 25, y - 20, y + 20, -1, FT + GD + 1))
+    rail = parts["floor"].intersect(box(-1, XI0 + CL + BOSS_L + 1, y - 20, y + 20, -1, FT + GD + 1))
     wall = parts["wall_left"].intersect(box(-1, 20, y - 20, y + 20, FT, FT + 30))
-    rear = parts["rear_wall"].intersect(box(20, 130, YR0 - REAR_RIB_D - 1, YR1 + 1, FT, 140))
-    return {"fit_rail": rail, "fit_wall": wall, "fit_rear": rear, "fit_grooves": make_groove_gauge()}
+    rear = parts["rear_wall"].intersect(box(20, M16_X0 + M16_PITCH / 2, YR0 - REAR_RIB_D - 1, YR1 + 1, FT, 140))
+    # one controller-board standoff with its vertical insert pocket
+    hx, hy = PCB_HOLES[0]
+    sx, sy = PCB_X0 + hx, PCB_Y0 + (PCB_D - hy)
+    insert = parts["floor"].intersect(box(sx - 10, sx + 10, sy - 10, sy + 10, -1, FT + PCB_STANDOFF + 1))
+    return {"fit_rail": rail, "fit_wall": wall, "fit_rear": rear, "fit_grooves": make_groove_gauge(),
+            "fit_insert": insert}
 
 
 def make_groove_gauge():
