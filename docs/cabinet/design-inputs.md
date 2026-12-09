@@ -236,3 +236,5 @@ No diagonal braces.  Perspex / polycarbonate side walls kept as an option
 (groove width is a parameter).  Box draft 3: 280 x 262 x 178 mm.
 
 Fix 2026-12-05 (owner's catch): the wall-joint inserts could not be pressed in (pocket faced the 4.4 mm groove).  Wall joints now use captive M3 nuts: floor slots open from above, lid slots open from the side.
+
+The owner's ESP32-S3 DevKit has USB-C connectors (2026-12-09).
