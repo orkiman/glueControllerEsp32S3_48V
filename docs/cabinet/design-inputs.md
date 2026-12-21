@@ -238,3 +238,5 @@ No diagonal braces.  Perspex / polycarbonate side walls kept as an option
 Fix 2026-12-05 (owner's catch): the wall-joint inserts could not be pressed in (pocket faced the 4.4 mm groove).  Wall joints now use captive M3 nuts: floor slots open from above, lid slots open from the side.
 
 The owner's ESP32-S3 DevKit has USB-C connectors (2026-12-09).
+
+Test round 1 (2026-12-21): groove 4.2 mm confirmed (CL 0.1), nut slots, inserts, M16 socket and rib clearance OK; USB flange holes mirrored and inlet wall too thick - both fixed, re-test in round 2.

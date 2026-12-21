@@ -23,6 +23,10 @@ the full print.
 
 ## Round 1 results (2026-12-21) and round 2
 
+- Groove gauge: the 4.2 mm groove is right (snug, no play) -> `CL` = 0.1
+  stays as modelled.
+- Nut slot + screw, heat-set insert in the standoff, rear-wall rib
+  clearance: all fine.
 - M16 socket (EYE): fits.
 - Neutrik USB feed-through: the two flange screw holes were mirrored, so it
   only fitted from behind.  Fixed: seen from outside they are now top-left
