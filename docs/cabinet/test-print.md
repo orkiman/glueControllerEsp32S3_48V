@@ -20,3 +20,16 @@ elephant-foot compensation on.  About 75 cm3 of plastic.
 Report back: the groove width that fits, and anything that did not fit
 (with a measurement or a photo).  The cabinet model is then updated before
 the full print.
+
+## Round 1 results (2026-12-21) and round 2
+
+- M16 socket (EYE): fits.
+- Neutrik USB feed-through: the two flange screw holes were mirrored, so it
+  only fitted from behind.  Fixed: seen from outside they are now top-left
+  and bottom-right (`USB_SCREWS`).
+- Bulgin mains inlet: at a 3.0 mm wall the snap latches caught on one corner
+  only.  Wall around the inlet thinned to 2.5 mm (`IEC_PANEL_T`).
+
+Round 2 re-tests only these two: `cabinet_test_print_round2.3mf`, one
+piece of rear wall with the inlet and the USB cut-outs (51 x 143 x 4 mm,
+about 17 cm3).  Picture as seen from outside: `test-round2-inlet-usb.png`.

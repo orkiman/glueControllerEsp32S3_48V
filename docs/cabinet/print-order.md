@@ -62,9 +62,9 @@ Lab H2C build volume (330 x 320 x 325 mm).
 
 | What | In the model | Why it must be checked |
 | ---- | ------------ | ---------------------- |
-| Bulgin BZV01/Z0000/10 mains inlet | Cut-out 34.4 x 70.1 mm (catalogue minimum); wall thinned to `IEC_PANEL_T` = 3.0 mm around it | Snap-in inlets are made for one panel thickness, and which thickness the "/10" suffix means is not known yet.  Measure the gap of the snap latches and set `IEC_PANEL_T` |
+| Bulgin BZV01/Z0000/10 mains inlet | Cut-out 34.4 x 70.1 mm (catalogue minimum); wall thinned to `IEC_PANEL_T` = 2.5 mm around it (3.0 was too thick in test round 1) | Snap-in inlets are made for one panel thickness, and which thickness the "/10" suffix means is not known yet.  Measure the gap of the snap latches and set `IEC_PANEL_T` |
 | Screen (Elecrow CrowPanel Advanced 10.1) | Holes 241 x 141 mm (from the maker's STEP model), window = glass 235 x 143 minus a 1.5 mm lip, glass-to-PCB 6.8 mm | Measure on the real board: hole positions, glass outline, where the active area sits in the glass, and the position of its connectors |
-| Neutrik NAUSB-W USB feed-through | 24 mm "D" hole, M3 screw holes 19 x 24 mm | Taken from a distributor listing, not checked on the Neutrik datasheet |
+| Neutrik NAUSB-W USB feed-through | 24 mm "D" hole, M3 screw holes 19 x 24 mm, top-left / bottom-right seen from outside | Round 1 had the holes mirrored; corrected, re-test in round 2 |
 | M3 heat-set inserts (M3 x L6 x OD5) | Pockets 4.4 mm diameter, 7 mm deep | Depends on the insert's knurl; check on one board standoff |
 | Captive M3 nuts | Slot 5.8 x 2.7 mm | Check on `cabinet_fit_rail`: the nut drops in and lines up with the hole |
 | Groove fit | Plates 4.0 mm, grooves 4.2 mm (`CL` = 0.1 per side) | Depends on the printer and the material.  `cabinet_fit_grooves` has grooves of 4.1 / 4.2 / 4.3 / 4.4 mm: push `cabinet_fit_wall` into each, pick the one that slides in by hand without play, set `CL` = (width - 4) / 2 and re-run.  Turn on elephant-foot compensation in the slicer, or the bottom of the grooves comes out narrower |

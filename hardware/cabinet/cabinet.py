@@ -137,8 +137,13 @@ M16_Z, M16_X0, M16_PITCH = 42.0, 100.0, 27.0
 M16_LABELS = ["EYE", "ENC", "GUN 4", "GUN 3", "GUN 2", "GUN 1"]   # in +x order
 IEC_W, IEC_H = 34.4, 70.1    # Bulgin BZV01/Z0000/10, vertical, cut-out minimum
 IEC_X, IEC_Z = 45.0, 56.0
-IEC_PANEL_T = 3.0            # wall thinned to this around the inlet; VERIFY for the /10 version
-USB_X, USB_Z, USB_HOLE_D = 45.0, 117.0, 24.0   # Neutrik NAUSB-W, D type, screws 19 x 24, VERIFY
+IEC_PANEL_T = 2.5            # wall thinned to this around the inlet (test print 2026-12-21: at 3.0
+                             # the snap latches caught on one corner only)
+USB_X, USB_Z, USB_HOLE_D = 45.0, 117.0, 24.0   # Neutrik NAUSB-W, D type, screws 19 x 24
+# Seen from outside the cabinet the two flange screws are top-left and bottom-right.  (The first
+# test print had them mirrored: the feed-through only fitted from behind.)  In model x, which runs
+# right-to-left when looking at the rear wall from outside, top-left is +x.
+USB_SCREWS = ((9.5, 12.0), (-9.5, -12.0))
 # Stiffening rib on the inside of the rear wall, above the M16 row, so the wall does not bow when
 # plugs are pushed in or pulled out.  Kept clear of the socket bodies and their rear nuts (room for
 # pliers / a spanner and the wires), and of the mains inlet, which reaches down past it.
@@ -324,7 +329,7 @@ def make_rear_wall():
     r = r.cut(box(IEC_X - IEC_W / 2 - 4, IEC_X + IEC_W / 2 + 4, YR0 - 1, YR1 - IEC_PANEL_T,
                   IEC_Z - IEC_H / 2 - 4, IEC_Z + IEC_H / 2 + 4))
     r = r.cut(ycyl(USB_X, USB_Z, USB_HOLE_D, YR0 - 1, YR1 + 1))
-    for sx, sz in ((-9.5, 12.0), (9.5, -12.0)):
+    for sx, sz in USB_SCREWS:
         r = r.cut(ycyl(USB_X + sx, USB_Z + sz, 3.2, YR0 - 1, YR1 + 1))
     # stiffening rib: from right of the mains inlet to just short of the right side-wall channel
     rib_x0 = IEC_X + IEC_W / 2 + 4 + 4
@@ -432,8 +437,11 @@ def make_fit_tests(parts):
     hx, hy = PCB_HOLES[0]
     sx, sy = PCB_X0 + hx, PCB_Y0 + (PCB_D - hy)
     insert = parts["floor"].intersect(box(sx - 10, sx + 10, sy - 10, sy + 10, -1, FT + PCB_STANDOFF + 1))
+    # second round: only the mains inlet and the USB feed-through (both changed after round 1)
+    inlet = parts["rear_wall"].intersect(box(IEC_X - IEC_W / 2 - 9, IEC_X + IEC_W / 2 + 7.5, YR0 - 1, YR1 + 1,
+                                             FT, USB_Z + 30))
     return {"fit_rail": rail, "fit_wall": wall, "fit_rear": rear, "fit_grooves": make_groove_gauge(),
-            "fit_insert": insert}
+            "fit_insert": insert, "fit_inlet_usb": inlet}
 
 
 def make_groove_gauge():
@@ -456,7 +464,7 @@ def lay_flat(name, p):
         p = p.rotate((0, 0, 0), (0, 1, 0), -90)
     elif name == "wall_right":
         p = p.rotate((0, 0, 0), (0, 1, 0), 90)
-    elif name in ("rear_wall", "fit_rear"):
+    elif name in ("rear_wall", "fit_rear", "fit_inlet_usb"):
         p = p.rotate((0, 0, 0), (1, 0, 0), -90)
     elif name == "front_panel":
         p = p.rotate((0, 0, 0), (1, 0, 0), -(90 - TILT))

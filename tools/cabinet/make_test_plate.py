@@ -2,7 +2,9 @@
 """Build the fit-test print: one 3MF plate with all test pieces laid out for the
 Bambu H2C, plus one STL per piece.
 
-Run from the repository root:  python3 tools/cabinet/make_test_plate.py
+Run from the repository root:
+    python3 tools/cabinet/make_test_plate.py          # round 1: all fit-test pieces
+    python3 tools/cabinet/make_test_plate.py round2   # round 2: mains inlet + USB only
 Output: hardware/cabinet/out/test_print/
 """
 import os
@@ -18,6 +20,7 @@ from cadquery import exporters  # noqa: E402
 OUT = os.path.join(ROOT, "hardware", "cabinet", "out", "test_print")
 
 # (name, position of the piece's lower-left corner on the plate, mm).  Plate origin = bed corner.
+LAYOUTS = {}
 LAYOUT = [
     ("fit_rear", (40, 40)),      # rear-wall section: M16 hole, mains inlet, USB, part of the rib
     ("fit_grooves", (150, 40)),  # groove gauge 4.1 / 4.2 / 4.3 / 4.4 mm
@@ -25,6 +28,9 @@ LAYOUT = [
     ("fit_wall", (185, 85)),     # matching wall piece with the screw hole
     ("fit_insert", (150, 140)),  # board standoff with an insert pocket
 ]
+LAYOUTS["round1"] = ("cabinet_test_print.3mf", LAYOUT)
+# round 2 (after the first test): mains inlet wall 2.5 mm, USB flange screws mirrored
+LAYOUTS["round2"] = ("cabinet_test_print_round2.3mf", [("fit_inlet_usb", (60, 60))])
 
 
 def mesh(shape):
@@ -76,9 +82,10 @@ def write_3mf(path, objects):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    fname, layout = LAYOUTS[sys.argv[1] if len(sys.argv) > 1 else "round1"]
     tests = cab.make_fit_tests(cab.make_parts())
     objects, placed = [], []
-    for name, pos in LAYOUT:
+    for name, pos in layout:
         flat = cab.lay_flat(name, tests[name])
         exporters.export(flat, os.path.join(OUT, f"{name}.stl"), tolerance=0.02, angularTolerance=0.2)
         bb = flat.val().BoundingBox()
@@ -89,8 +96,8 @@ def main():
     for i in range(len(placed)):
         for j in range(i + 1, len(placed)):
             a, b = placed[i], placed[j]
-            assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], (LAYOUT[i][0], LAYOUT[j][0])
-    write_3mf(os.path.join(OUT, "cabinet_test_print.3mf"), objects)
+            assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], (layout[i][0], layout[j][0])
+    write_3mf(os.path.join(OUT, fname), objects)
     print("plate extent", max(p[2] for p in placed), "x", max(p[3] for p in placed), "mm")
     print("wrote", OUT)
 
