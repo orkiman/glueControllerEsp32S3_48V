@@ -113,7 +113,7 @@ dot(1000, 235, C24)
 line([(1000, 235), (1000, 150), (1065, 150)], C24, 2.5, "6 4")
 fuse(1065, 150, "F4", "2 A T", C24)
 line([(1111, 150), (1280, 150)], C24, 2.5, "6 4")
-box(1280, 100, 190, 100, "DDR-30G-5 24 V to 5 V", ["5 V + 0 V to screen UART3-IN", "data: USB cable, screen OTG port", "to DevKit native USB port", "(PC stays on the UART port)"], fill="#fff", dash=True)
+box(1280, 100, 190, 100, "DDR-30G-5 24 V to 5 V", ["5 V + 0 V to screen UART3-IN", "data: USB cable, screen USB2.0 port", "to DevKit native USB port", "(PC stays on the UART port)"], fill="#fff", dash=True)
 
 # 0 V
 line([(420, 285), (1225, 285), (1225, 640)], C0)

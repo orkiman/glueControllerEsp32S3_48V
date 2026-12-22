@@ -36,18 +36,23 @@ idf.py build
 idf.py -p COMx flash monitor      # the screen's USB-to-UART Type-C port
 ```
 
-Component versions follow the maker's LVGL example (board V1.2): LVGL
+Component versions follow the maker's LVGL example (board V1.2; the owner's
+board is V1.3, whose published schematic is identical): LVGL
 9.1.0, esp_lvgl_port 2.6.0, esp_lcd_ek79007 1.0.2, esp_lcd_touch_gt911
 1.1.3; plus usb_host_cdc_acm 2.x and ArduinoJson 7.  Pins, panel timings,
 LDO voltages and the PSRAM / chip-revision settings are copied from that
 example.
 
 To check at the first bring-up:
-- The data cable goes from the screen's USB OTG port to the DevKit's
+- The data cable goes from the screen's "USB2.0" port (the P4's OTG port;
+  "UART0" is only for flashing and the log) to the DevKit's
   native "USB" connector (not the "UART" one), and the controller runs the
   `esp32s3_devkitc_n16r8_hmi` build.
-- Whether the OTG port drives VBUS into the DevKit (the controller board
-  already powers it); if so, use a cable without the VBUS wire.
+- Whether the DevKit puts its 5 V on its native USB port.  The screen never
+  drives VBUS there, but it does take power from it through a diode.  Test:
+  USB cable in, UART3-IN unplugged - if the screen starts, use a cable
+  without the VBUS wire.
+- The screen's POWER switch must be ON; it cuts UART3-IN too.
 - That `usb_host_install()` picks the high-speed OTG controller of the P4
   (the default in ESP-IDF 5.5 as far as known; not verified).
 - The controller is found as VID 0x303A / PID 0x1001, interface 0.

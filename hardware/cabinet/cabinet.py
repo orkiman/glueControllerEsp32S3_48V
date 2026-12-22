@@ -37,7 +37,8 @@ import cadquery as cq
 from cadquery import exporters
 
 # ------------------------------------------------------------------ plates and grooves
-W, D = 280.0, 262.0         # floor footprint (fits the Bambu H2C: 330 x 320)
+W, D = 300.0, 262.0         # floor footprint (fits the Bambu H2C: 330 x 320); 280 -> 300 on 2026-12-22 to
+                            # make room for the USB-C plug in the side edge of the V1.3 screen board
 WT = 4.0                    # every wall / panel plate
 CL = 0.1                    # clearance per side in a groove -> groove width 4.2 (tune with fit_grooves)
 GW = WT + 2 * CL
@@ -51,7 +52,7 @@ A = math.radians(TILT)
 TAN, COS = math.tan(A), math.cos(A)
 
 XO0, XO1 = RW + CL, W - RW - CL             # side walls' outer faces
-XI0, XI1 = XO0 + WT, XO1 - WT               # side walls' inner faces (7.2 / 272.8)
+XI0, XI1 = XO0 + WT, XO1 - WT               # side walls' inner faces (7.1 / 292.9)
 YR1 = D - RW - CL                           # rear wall outer face
 YR0 = YR1 - WT                              # rear wall inner face
 Z_WALL_TOP = ZL - CL
@@ -90,26 +91,36 @@ def y_panel(z):
 PANEL_V1 = (Z_WALL_TOP - FT) / COS          # panel length along the slope
 
 # ------------------------------------------------------------------ screen (Elecrow CrowPanel Advanced 10.1)
-# From the maker's STEP model (3D file/ESP32-P4-10_1-inch-20251230.stp)
+# Board V1.3 (label on the owner's screen).  Outline, holes and connectors from the maker's V1.3 board
+# file; glass and stack-up from the older STEP (3D file/Crowpanel P4-Advance HMI Display 10.1inch.stp),
+# which has the same connector layout.
 GLASS_W, GLASS_H = 235.0, 143.0
 SCR_PCB_W, SCR_PCB_H = 247.0, 147.0
-SCR_HOLE_DX, SCR_HOLE_DY = 241.0, 141.0     # 4 x M3 (3.2) holes, VERIFY on the real board
+SCR_HOLE_DX, SCR_HOLE_DY = 241.0, 141.0     # 4 x M3 (3.2) holes, checked on the real board
 GLASS_TO_PCB = 6.8
-SCR_DEPTH = 16.6                            # glass front face to the deepest part (rear USB-C)
+SCR_DEPTH = 16.6                            # glass front face to the tallest socket behind the PCB
 WINDOW_LIP = 1.5
 WINDOW_W, WINDOW_H = GLASS_W - 2 * WINDOW_LIP, GLASS_H - 2 * WINDOW_LIP
+GLASS_CLEAR = 0.8                           # free gap between the glass edge and the standoffs
 SCR_STANDOFF_D, SCR_PILOT_D = 5.4, 2.6      # self-tapping M3 into the standoff
 SCR_V = ((ZL - FT) / 2) / COS               # screen centre, up the slope (between the grooves)
+SCR_PCB_BACK = 8.5                          # glass front face to the back of the PCB
+# connectors on the board's left edge as seen from the front, measured from the board centre
+SCR_USB_MOUTH = 124.4                       # mouth of both USB-C sockets (0.9 beyond the board edge)
+SCR_USB_V, SCR_USB_DEPTH = -10.5, 9.6       # "USB2.0" (J16, P4 OTG); socket axis behind the glass front
+SCR_PWR_V = -32.2                           # "UART3-IN" (J10), side entry too, used for 5 V only
+PWR_PLUG_L = 14.0                           # XH plug and wire bend beyond the board edge (estimate)
+ANGLE_PLUG_L, ANGLE_PLUG_W, ANGLE_PLUG_H = 14.0, 13.0, 7.0   # head of a right-angle USB-C plug
 
 # ------------------------------------------------------------------ internal parts
 PSU_L, PSU_W, PSU_H = 129.0, 97.0, 30.0     # Mean Well LRS-100-24
-PSU_X0, PSU_GAP = 12.0, 10.0
+PSU_X0, PSU_GAP = 22.0, 10.0
 # Staggered so the screw terminals of both (rear end) can be reached from above.
 PSU_Y0_UP = 49.0                            # upper supply (48 V stage)
 PSU_STAGGER = 25.0
 PSU_Y0 = PSU_Y0_UP + PSU_STAGGER            # lower supply (24 V stage), on the floor
 PCB_W, PCB_D = 118.7, 93.0
-PCB_X0, PCB_Y0, PCB_STANDOFF = 133.0, 56.0, 8.0
+PCB_X0, PCB_Y0, PCB_STANDOFF = 143.0, 56.0, 8.0
 PCB_HOLES = [(6.0, 5.0), (113.7, 5.0), (24.5, 88.5), (94.7, 88.5)]   # KiCad, y down
 # ESP32-S3-DevKitC-1 on its socket headers (J1 / J3 in the KiCad file, measured from the outline's
 # top-left corner): the headers run from y 1.66 (pin 1, antenna end) to y 55.0 (pin 22, USB end).
@@ -125,7 +136,7 @@ STACK_TOP = FT + 2 * PSU_H + PSU_GAP
 STRAP_T = 4.0
 
 # 35 mm DIN rail: fuse terminals, 0 V / +24 V / PE terminals, R1, DDR-30G-5 (35 mm)
-RAIL_X0, RAIL_LEN, RAIL_Y = 110.0, 155.0, 184.0     # clear of the DevKit's antenna end
+RAIL_X0, RAIL_LEN, RAIL_Y = 120.0, 155.0, 184.0     # clear of the DevKit's antenna end
 RAIL_BOSS_X = (RAIL_X0 + 10.0, RAIL_X0 + 135.0)   # 125 mm apart: rail slots are on a 25 mm pitch
 RAIL_BOSS_H = 5.0
 TERMINAL_LEN, TERMINAL_H = 60.0, 60.0       # envelope of the parts on the rail
@@ -133,13 +144,13 @@ TERMINAL_LEN, TERMINAL_H = 60.0, 60.0       # envelope of the parts on the rail
 # ------------------------------------------------------------------ rear wall
 M16_HOLE_D = 18.05           # Amphenol C091A front mount: 18 +0.1, key slot 2.8 to 19.1, panel 1-5 mm
 M16_KEY_W, M16_KEY_DEPTH = 2.85, 19.15 - 18.05
-M16_Z, M16_X0, M16_PITCH = 42.0, 100.0, 27.0
+M16_Z, M16_X0, M16_PITCH = 42.0, 110.0, 27.0
 M16_LABELS = ["EYE", "ENC", "GUN 4", "GUN 3", "GUN 2", "GUN 1"]   # in +x order
 IEC_W, IEC_H = 34.4, 70.1    # Bulgin BZV01/Z0000/10, vertical, cut-out minimum
-IEC_X, IEC_Z = 45.0, 56.0
+IEC_X, IEC_Z = 55.0, 56.0
 IEC_PANEL_T = 2.5            # wall thinned to this around the inlet (test print 2026-12-21: at 3.0
                              # the snap latches caught on one corner only)
-USB_X, USB_Z, USB_HOLE_D = 45.0, 117.0, 24.0   # Neutrik NAUSB-W, D type, screws 19 x 24
+USB_X, USB_Z, USB_HOLE_D = 55.0, 117.0, 24.0   # Neutrik NAUSB-W, D type, screws 19 x 24
 # Seen from outside the cabinet the two flange screws are top-left and bottom-right.  (The first
 # test print had them mirrored: the feed-through only fitted from behind.)  In model x, which runs
 # right-to-left when looking at the rear wall from outside, top-left is +x.
@@ -351,9 +362,9 @@ def make_panel():
             u, v = W / 2 + sx * SCR_HOLE_DX / 2, SCR_V + sy * SCR_HOLE_DY / 2
             p = p.union(pcyl(u, v, SCR_STANDOFF_D, WT - 0.1, WT + GLASS_TO_PCB))
             p = p.cut(pcyl(u, v, SCR_PILOT_D, WT, WT + GLASS_TO_PCB + 1))
-    # pocket for the part below the glass in the maker's model (camera position)
-    pocket = pbox(W / 2 - 7, W / 2 + 7, SCR_V - 92, SCR_V - GLASS_H / 2 + 1, WT - 1.5, WT + 1)
-    return p.cut(pocket)
+    # flat on the standoffs next to the glass (their round side would be only 0.3 mm from it)
+    gu = GLASS_W / 2 + GLASS_CLEAR
+    return p.cut(pbox(W / 2 - gu, W / 2 + gu, 0, PANEL_V1, WT, WT + GLASS_TO_PCB + 1))
 
 
 def make_strap():
@@ -412,12 +423,16 @@ def devkit_usb_plugs():
     return plugs
 
 
-def screen_usb_plug():
-    """Envelope of a straight USB-C plug in the screen's OTG port (bottom edge, left as seen from the
-    front, 14.6 mm behind the glass in the maker's model); the plug leaves towards the rear."""
-    u0, u1 = W / 2 - 111.5, W / 2 - 77.5          # both USB-C ports (which one is OTG: VERIFY)
-    v0, v1 = SCR_V - 71.5, SCR_V - 65.3
-    return pbox(u0, u1, v0 - 1, v1 + 1, WT + SCR_DEPTH, WT + SCR_DEPTH + USB_PLUG_L)
+def screen_plugs():
+    """Envelopes of the two plugs in the screen's side edge (left as seen from the front): a right-angle
+    USB-C plug in "USB2.0" and the XH power plug in "UART3-IN"; both cables turn to the rear."""
+    um, v, d = W / 2 - SCR_USB_MOUTH, SCR_V + SCR_USB_V, WT + SCR_USB_DEPTH
+    usb = pbox(um - ANGLE_PLUG_L, um, v - ANGLE_PLUG_W / 2, v + ANGLE_PLUG_W / 2,
+               d - ANGLE_PLUG_H / 2, d + ANGLE_PLUG_H / 2)
+    usb = usb.union(pcyl(um - ANGLE_PLUG_L + 4.5, v, 5.0, d, d + 25))
+    ue, v, d = W / 2 - SCR_PCB_W / 2, SCR_V + SCR_PWR_V, WT + SCR_PCB_BACK
+    pwr = pbox(ue - PWR_PLUG_L, ue, v - 7, v + 7, d, d + 7)
+    return usb, pwr.union(pbox(ue - PWR_PLUG_L, ue - PWR_PLUG_L + 5, v - 5, v + 5, d, d + 25))
 
 
 def make_parts():
@@ -432,7 +447,7 @@ def make_fit_tests(parts):
     y = FLOOR_SCREW_Y[0]
     rail = parts["floor"].intersect(box(-1, XI0 + CL + BOSS_L + 1, y - 20, y + 20, -1, FT + GD + 1))
     wall = parts["wall_left"].intersect(box(-1, 20, y - 20, y + 20, FT, FT + 30))
-    rear = parts["rear_wall"].intersect(box(20, M16_X0 + M16_PITCH / 2, YR0 - REAR_RIB_D - 1, YR1 + 1, FT, 140))
+    rear = parts["rear_wall"].intersect(box(IEC_X - 25, M16_X0 + M16_PITCH / 2, YR0 - REAR_RIB_D - 1, YR1 + 1, FT, 140))
     # one controller-board standoff with its vertical insert pocket
     hx, hy = PCB_HOLES[0]
     sx, sy = PCB_X0 + hx, PCB_Y0 + (PCB_D - hy)

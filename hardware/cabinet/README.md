@@ -7,11 +7,11 @@ constants at the top of the script and re-run; do not edit the files in
 `out/`.  `tools/cabinet/make_viewer.py` regenerates the interactive 3D view
 `docs/cabinet/viewer.html`.
 
-Nothing has been printed or test-fitted yet.
+The test pieces (`fit_*`) are printed and fit; the box itself is not printed yet.
 
 ## What it is
 
-Table-top box for a standing operator, 280 x 262 x 178 mm, built from flat
+Table-top box for a standing operator, 300 x 262 x 178 mm, built from flat
 plates that are printed lying flat and slot into grooves:
 
 - floor: plate with raised rails forming 4.2 mm grooves (12 mm deep) for
@@ -35,12 +35,12 @@ standoffs, DIN-rail bosses, strap post.  2 per side wall at the floor, 2 per sid
 the lid.  The rear wall and the front panel are captured on all four edges
 and need no screws.
 
-The model checks that no printed part touches another or a purchased part,
-including envelopes for straight USB-C plugs in the DevKit (its connectors
+`tools/cabinet/check_collisions.py` checks that no printed part overlaps another
+or a purchased part, including envelopes for straight USB-C plugs in the DevKit (its connectors
 face the front of the cabinet: about 25 mm free in front of the plugs before
-the back of the screen) and in the screen's OTG port (bottom left, facing
-the rear: about 16 mm free before the lower supply - use a right-angle
-plug there).
+the back of the screen) and for the two plugs in the screen's side edge (board
+V1.3: left as seen from the front, 18 mm free up to the side wall - a
+right-angle USB-C plug in "USB2.0", and the XH power plug in "UART3-IN").
 Print the `fit_*` pieces first and tune `CL` (groove clearance, 0.1 per
 side now) with the `fit_grooves` gauge (4.1 / 4.2 / 4.3 / 4.4 mm).  Details,
 masses, settings and assembly: `docs/cabinet/print-order.md`.  Safety and

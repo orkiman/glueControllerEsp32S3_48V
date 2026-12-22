@@ -56,13 +56,13 @@ the hole in the box is set to the one that arrives.
 | Heat-shrink sleeve assortment | 1 kit | Solder cups, diode and resistor legs |
 | Cable ties and stick-on tie mounts | 1 pack | Keep mains wires apart from the rest |
 | USB-A male to USB-C data cable, 40-50 cm (USB-C end straight or right-angle) | 1 | DevKit "UART" port (USB-C) to the inside (USB-A) of the rear USB feed-through.  Data cable, not charge-only |
-| JST XH 2.54 4-pin cable, pre-crimped, 20-30 cm | 2 | Screen UART3-IN (power only); may come with the screen |
-| USB-C to USB-C data cable, 30 cm, one end right-angle (90 deg) | 1 | Screen OTG port (right-angle end) to the DevKit's native "USB" port.  The screen's port is at the bottom left of the screen and faces the rear; a straight plug leaves only ~16 mm before the supplies.  USB 2.0 data, not charge-only |
+| JST XH 2.54 4-pin cable, pre-crimped, 50 cm | 1 (+ 1 spare) | Screen UART3-IN (power only: GND and VCC) to the DDR-30G-5 on the rail.  Shorter ones, such as the one supplied with the screen, need an extension |
+| USB-C to USB-C data cable, 50 cm, one end right-angle "up/down" type (the cable leaves from the flat face of the plug, not from its narrow side) | 1 | Screen "USB2.0" port (right-angle end) to the DevKit's native "USB" port (straight end).  The port is in the side edge of the screen; the head of the right-angle plug may stick out at most 15 mm.  Data cable, not charge-only |
 | USB A-B cable ("printer cable") | 1 | PC to the box, if you have none |
 | 10.1 inch screen protector film | 1 | Cut to size; replace when glue gets on it |
 | Rubber feet, stick-on | 4 | |
 | "230 V - unplug before opening" label | 1 | Rear panel |
-| Filament: ASA or ABS (better: a UL94 V-0 flame-retardant grade) | 2 kg | Box is about 0.9 kg |
+| Filament: ASA or ABS (better: a UL94 V-0 flame-retardant grade) | 2 kg | Box is up to about 1.5 kg |
 
 ## C. Later (touch-screen stage)
 

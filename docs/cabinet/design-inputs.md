@@ -269,8 +269,8 @@ locally, not copied here):
   that diode.  Check with the cable plugged in and UART3-IN unplugged: if the
   screen starts, the DevKit feeds VBUS - then use a cable without VBUS or
   raise the DDR-30G-5 output slightly.
-- UART3-IN (J10) is a top-entry XH: the plug goes in from the back of the
-  screen.  Pins: 1 = TX, 2 = RX (5 V level, through level shifters), 3 = 5 V
+- UART3-IN (J10) is a side-entry XH, open towards the same edge as the USB
+  ports (seen in the owner's photo).  Pins: 1 = TX, 2 = RX (5 V level, through level shifters), 3 = 5 V
   in (diode into the 5 V rail), 4 = GND (the end next to the UART3-IN label).
   Only pins 3 and 4 are used.
 - The POWER switch drives the P-MOSFET after the diode-OR of all inputs
@@ -287,3 +287,12 @@ USB2.0 mouth is 8.3 mm from the left side wall - not enough for any
 right-angle USB-C plug (11-14 mm).  The screen cannot move right by more than
 about 1.3 mm (its right-hand standoffs would hit the right side wall's channel
 rib).
+
+Decision 2026-12-22 (owner; none of the large parts printed yet): box widened
+from 280 to 300 mm, everything inside moved 10 mm to stay centred.  18 mm are
+now free between the USB2.0 mouth and the left side wall.  Changed parts:
+floor, lid, rear wall, front panel, strap; side walls and spacer are the same.
+Route both screen cables down the 15 mm gap between the left side wall and
+the supplies and then along the floor in FRONT of the supplies: the mains
+terminals are at the rear end.  That takes about 40 cm of USB cable and 45 cm
+for the 5 V pair, so buy 50 cm.
