@@ -240,3 +240,5 @@ Fix 2026-12-05 (owner's catch): the wall-joint inserts could not be pressed in (
 The owner's ESP32-S3 DevKit has USB-C connectors (2026-12-09).
 
 Test round 1 (2026-12-21): groove 4.2 mm confirmed (CL 0.1), nut slots, inserts, M16 socket and rib clearance OK; USB flange holes mirrored and inlet wall too thick - both fixed, re-test in round 2.
+
+Supplies arrived 2026-12-22: label MEAN WELL LRS-100-24, 24 V 4.5 A - the model (129 x 97 x 30 mm, datasheet) matches; not measured.
