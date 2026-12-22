@@ -244,3 +244,46 @@ Test round 1 (2026-12-21): groove 4.2 mm confirmed (CL 0.1), nut slots, inserts,
 Supplies arrived 2026-12-22: label MEAN WELL LRS-100-24, 24 V 4.5 A - the model (129 x 97 x 30 mm, datasheet) matches; not measured.
 
 Test round 2 (2026-12-22): inlet and USB feed-through fit.  All printed parts except the front panel are verified; the front panel waits for the screen.
+
+## 12. Screen arrived: board V1.3 (2026-12-22)
+
+Label: CrowPanel ESP32 P4-Advance HMI Display 10.1, V1.3, SKU DHE04310D,
+model AP075.  Corner holes checked on the board: 241 x 141 mm.
+
+From the maker's V1.3 files (Eagle_SCH&PCB/1.3 in the Elecrow repository; read
+locally, not copied here):
+- The V1.3 schematic is byte-identical to V1.2, so the screen firmware
+  (written against the V1.2 example) needs no change for the board version.
+- Board 247.0 x 147.0 mm.  All four side connectors are on ONE short edge -
+  left as seen from the front, right as seen from the back.  From the top:
+  POWER switch (SW1, 27.4 mm above the board centre), UART0 USB-C (J1,
+  +10.45), USB2.0 USB-C (J16, -10.48), UART3-IN XH2.54 4-pin (J10, -32.2).
+- The USB-C connectors are mid-mount and their mouths stand 0.9 mm beyond the
+  board edge; the plug goes in parallel to the glass, from the side.
+- J16 "USB2.0" is wired straight to the ESP32-P4's own USB 2.0 OTG pins (DP /
+  DM): this is the port for the link to the controller.  J1 "UART0" goes to
+  the USB-to-UART chip (flashing / log).
+- J16's VBUS only feeds INTO the board (Schottky diode to the 5 V rail): the
+  screen does not put 5 V on the cable.  Open check, reversed: if the DevKit
+  puts its 5 V on its native USB port, the screen would draw from it through
+  that diode.  Check with the cable plugged in and UART3-IN unplugged: if the
+  screen starts, the DevKit feeds VBUS - then use a cable without VBUS or
+  raise the DDR-30G-5 output slightly.
+- UART3-IN (J10) is a top-entry XH: the plug goes in from the back of the
+  screen.  Pins: 1 = TX, 2 = RX (5 V level, through level shifters), 3 = 5 V
+  in (diode into the 5 V rail), 4 = GND (the end next to the UART3-IN label).
+  Only pins 3 and 4 are used.
+- The POWER switch drives the P-MOSFET after the diode-OR of all inputs
+  (USB, USB2.0 and UART3-IN): it must be left ON.
+- The STEP file used for the cabinet so far (ESP32-P4-10_1-inch-20251230.stp)
+  shows a later layout with the USB ports on the long edge.  The older STEP
+  (Crowpanel P4-Advance HMI Display 10.1inch.stp, 2026-10-07) has the V1.3
+  side-edge layout; its glass (235 x 143) and stack-up (board front face
+  6.8 mm behind the glass front) match the values in cabinet.py.  It shows
+  a camera module on the top edge; the owner's board has none fitted.
+
+Consequence for the cabinet: with the screen centred in the 280 mm box the
+USB2.0 mouth is 8.3 mm from the left side wall - not enough for any
+right-angle USB-C plug (11-14 mm).  The screen cannot move right by more than
+about 1.3 mm (its right-hand standoffs would hit the right side wall's channel
+rib).
