@@ -37,3 +37,5 @@ the full print.
 Round 2 re-tests only these two: `cabinet_test_print_round2.3mf`, one
 piece of rear wall with the inlet and the USB cut-outs (51 x 143 x 4 mm,
 about 17 cm3).  Picture as seen from outside: `test-round2-inlet-usb.png`.
+
+Round 2 result (2026-12-22): mains inlet (2.5 mm wall) and USB feed-through (corrected screw holes) both fit.  Rear wall ready to print.
