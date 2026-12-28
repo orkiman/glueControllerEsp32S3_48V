@@ -296,3 +296,11 @@ Route both screen cables down the 15 mm gap between the left side wall and
 the supplies and then along the floor in FRONT of the supplies: the mains
 terminals are at the rear end.  That takes about 40 cm of USB cable and 45 cm
 for the 5 V pair, so buy 50 cm.
+
+Owner's USB-C cable (photo, 2026-12-28): 30 cm, "100 W USB 4.0", right-angle
+head of the left/right type.  Scaled from the photo: the head sticks out about
+13 mm from the port, 31 mm from the plug axis to the end of the strain relief,
+straight end 37 mm long, cable about 5.5 mm thick.  In the model the head fits
+when it points up, and hits the UART3-IN plug when it points down.  Too short:
+about 23 cm of free cable, and the straight line between the two ends is
+already 21-23 cm, without any bend.  Fine for bench tests.

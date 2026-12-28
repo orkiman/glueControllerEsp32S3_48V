@@ -57,7 +57,7 @@ the hole in the box is set to the one that arrives.
 | Cable ties and stick-on tie mounts | 1 pack | Keep mains wires apart from the rest |
 | USB-A male to USB-C data cable, 40-50 cm (USB-C end straight or right-angle) | 1 | DevKit "UART" port (USB-C) to the inside (USB-A) of the rear USB feed-through.  Data cable, not charge-only |
 | JST XH 2.54 4-pin cable, pre-crimped, 50 cm | 1 (+ 1 spare) | Screen UART3-IN (power only: GND and VCC) to the DDR-30G-5 on the rail.  Shorter ones, such as the one supplied with the screen, need an extension |
-| USB-C to USB-C data cable, 50 cm, one end right-angle "up/down" type (the cable leaves from the flat face of the plug, not from its narrow side) | 1 | Screen "USB2.0" port (right-angle end) to the DevKit's native "USB" port (straight end).  The port is in the side edge of the screen; the head of the right-angle plug may stick out at most 15 mm.  Data cable, not charge-only |
+| USB-C to USB-C data cable, 50 cm, one end right-angle, preferably thin and flexible | 1 | Screen "USB2.0" port (right-angle end) to the DevKit's native "USB" port (straight end).  Both right-angle types fit: "left/right" with the cable pointing UP along the screen edge (pointing down it hits the UART3-IN plug), or "up/down" with the cable towards the rear.  The head may stick out at most 15 mm from the screen's port.  USB 2.0 data is enough; a 100 W / USB4 cable is thick and stiff.  The owner's 30 cm cable is too short for the box (good for bench tests) |
 | USB A-B cable ("printer cable") | 1 | PC to the box, if you have none |
 | 10.1 inch screen protector film | 1 | Cut to size; replace when glue gets on it |
 | Rubber feet, stick-on | 4 | |
