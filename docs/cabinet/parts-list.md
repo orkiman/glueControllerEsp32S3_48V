@@ -47,7 +47,7 @@ T 3263 000 (eye, 03-a) x1.  Panel cut-out 18 mm + key slot 2.8 mm to
 | ---- | --- | ----- |
 | R1 1.5 k, 1 W, with jumper JP1 | 1 | Encoder series resistor for 24 V; JP1 closed for 5 V. |
 | USB panel feed-through (to the DevKit's USB port) | 1 | PC link and flashing. |
-| 35 mm DIN rail, 120 mm, with 4 fuse terminals (F1-F4), 0 V group, +24 V sensors group, PE terminal | 1 | See shopping-list.md. |
+| 35 mm DIN rail, 155 mm, with 4 fuse terminals (F1-F4), 0 V group, +24 V sensors group, PE terminal | 1 | See shopping-list.md. |
 | M3 brass heat-set inserts, M3 screws, 4 PCB standoffs | - | Board holes: see design-inputs.md section 2. |
 | Wire: 0.75 mm2 for 48 V and guns, 0.25-0.5 mm2 for signals, 3 x 0.75 mm2 mains | - | |
 

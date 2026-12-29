@@ -98,12 +98,25 @@ Screws: 8 x M3 x 16 pan head and 8 x M3 hex nuts for the cabinet joints; M3 x 6 
 controller board, M3 x 8 for the DIN rail, M3 x 10 for the strap, 4
 self-tapping M3 x 8 for the screen.
 
-1. Press the 7 inserts in (from above).  Mount the supplies, strap, board
-   and DIN rail on the floor and wire them.
+Picture: `floor-assembly.png` (made by `tools/cabinet/gen_floor_assembly.py`).
+
+1. Press the 7 inserts in, from above: 4 board standoffs, 2 DIN-rail bosses,
+   1 in the top of the strap post.
+   - DIN rail, 155 mm long: 2 x M3 x 8 with washers (the rail's slots are wider
+     than an M3 head).
+   - Controller board: 4 x M3 x 6, USB sockets of the DevKit towards the front.
+   - Lower supply between the floor's ribs, terminals to the rear; printed frame
+     on it; upper supply on the frame, flush with the frame's rear edge, so
+     25 mm further forward.  No screws.  Thin double-sided tape between supply
+     and frame keeps the upper one from sliding sideways.
+   Wire them.
 2. Drop an M3 nut into each of the floor's 4 nut slots (from above).
    Drop the side walls into the floor's side grooves.  2 screws per side,
    horizontal from the outside, through the floor's outer rail, the wall
    and the boss into the nut.
+   Then the strap: its end goes into the slot in the left wall, the other end
+   on the post, 1 x M3 x 10.  In the model there is 0.5 mm between the strap and
+   the supply: put about 1 mm of rubber or foam there so that it really clamps.
 3. Slide the rear wall (sockets already mounted and wired) down the
    side-wall channels into the floor's rear groove.
 4. Slide the front panel (screen mounted) down the tilted channels into the
